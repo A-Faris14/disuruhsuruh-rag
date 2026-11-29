@@ -3,15 +3,26 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def get_project_root() -> Path:
+    """Resolve the project root directory independently of the current working directory."""
+    candidate = Path(__file__).resolve().parents[3]
+    if (candidate / "pyproject.toml").exists() or (candidate / "data").exists():
+        return candidate
+    return Path.cwd()
+
+
+PROJECT_ROOT = get_project_root()
 
 
 class Settings(BaseSettings):
     """Centralized configuration loaded from environment variables and/or .env."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
     )
@@ -153,6 +164,15 @@ class Settings(BaseSettings):
         default=Path("./data/knowledge_base/faq.json"),
         description="Path to knowledge base JSON file",
     )
+
+    @field_validator("chroma_persist_directory", "knowledge_base_path", mode="after")
+    @classmethod
+    def resolve_relative_to_project_root(cls, value: Path) -> Path:
+        """Anchor relative resource paths to PROJECT_ROOT while preserving explicit absolute paths."""
+        path_obj = Path(value)
+        if path_obj.is_absolute():
+            return path_obj
+        return (PROJECT_ROOT / path_obj).resolve()
 
 
 @lru_cache()

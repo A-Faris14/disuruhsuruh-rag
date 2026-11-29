@@ -370,11 +370,11 @@ def test_verify_knowledge_base_indexed_empty_collection():
 
 def test_cli_initialization_does_not_trigger_indexing():
     """Verify CLI initialization NEVER calls index_knowledge_base."""
-    with patch("disuruhsuruh_rag.cli.initialization.create_embedding_provider"), \
-         patch("disuruhsuruh_rag.cli.initialization.ChromaVectorStore"), \
-         patch("disuruhsuruh_rag.cli.initialization.verify_knowledge_base_indexed"), \
-         patch("disuruhsuruh_rag.cli.initialization.RetrievalEngine"), \
-         patch("disuruhsuruh_rag.cli.initialization.create_llm_provider"), \
+    with patch("disuruhsuruh_rag.service.initialization.create_embedding_provider"), \
+         patch("disuruhsuruh_rag.service.initialization.ChromaVectorStore"), \
+         patch("disuruhsuruh_rag.service.initialization.verify_knowledge_base_indexed"), \
+         patch("disuruhsuruh_rag.service.initialization.RetrievalEngine"), \
+         patch("disuruhsuruh_rag.service.initialization.create_llm_provider"), \
          patch("disuruhsuruh_rag.indexing.pipeline.index_knowledge_base") as mock_index:
 
         initialize_rag_pipeline(check_collection=True)

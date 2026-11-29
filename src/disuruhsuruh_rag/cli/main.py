@@ -6,13 +6,13 @@ import sys
 from typing import List, Optional
 
 from disuruhsuruh_rag.cli.app import CLIApp
-from disuruhsuruh_rag.cli.exceptions import CollectionNotIndexedError
 from disuruhsuruh_rag.cli.formatter import format_error
-from disuruhsuruh_rag.cli.initialization import initialize_rag_pipeline
 from disuruhsuruh_rag.config.settings import get_settings
 from disuruhsuruh_rag.embeddings.models import EmbeddingConfigurationError
 from disuruhsuruh_rag.indexing.pipeline import index_knowledge_base
 from disuruhsuruh_rag.llm.exceptions import LLMConfigurationError
+from disuruhsuruh_rag.service.exceptions import CollectionNotIndexedError
+from disuruhsuruh_rag.service.initialization import initialize_rag_pipeline
 
 logger = logging.getLogger("disuruhsuruh_rag.cli")
 

@@ -2,12 +2,12 @@
 
 import os
 from pathlib import Path
-from disuruhsuruh_rag.config.settings import Settings, get_settings
+from disuruhsuruh_rag.config.settings import PROJECT_ROOT, Settings, get_settings
 
 
 def test_default_settings():
     """Verify that default settings instantiate without errors."""
-    settings = Settings()
+    settings = Settings(_env_file=None)
     assert settings.environment == "development"
     assert settings.embedding_provider == "gemini"
     assert settings.llm_provider == "gemini"
@@ -55,3 +55,33 @@ def test_get_settings_singleton():
     s1 = get_settings()
     s2 = get_settings()
     assert s1 is s2
+
+
+def test_default_paths_are_independent_of_cwd(monkeypatch, tmp_path):
+    """Verify default resource paths resolve to PROJECT_ROOT regardless of working directory."""
+    monkeypatch.chdir(tmp_path)
+    settings = Settings(_env_file=None)
+    assert settings.chroma_persist_directory == (PROJECT_ROOT / "data" / "chromadb").resolve()
+    assert settings.knowledge_base_path == (PROJECT_ROOT / "data" / "knowledge_base" / "faq.json").resolve()
+    assert settings.chroma_persist_directory.is_absolute()
+    assert settings.knowledge_base_path.is_absolute()
+
+
+def test_explicit_absolute_and_relative_paths(monkeypatch, tmp_path):
+    """Verify explicit absolute paths are preserved and relative env paths anchor to PROJECT_ROOT."""
+    abs_chroma = tmp_path / "custom_chroma"
+    abs_kb = tmp_path / "custom_faq.json"
+    s_abs = Settings(
+        _env_file=None,
+        chroma_persist_directory=abs_chroma,
+        knowledge_base_path=abs_kb,
+    )
+    assert s_abs.chroma_persist_directory == abs_chroma
+    assert s_abs.knowledge_base_path == abs_kb
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CHROMA_PERSIST_DIRECTORY", "./custom_data/chroma")
+    monkeypatch.setenv("KNOWLEDGE_BASE_PATH", "custom_data/faq.json")
+    s_rel = Settings(_env_file=None)
+    assert s_rel.chroma_persist_directory == (PROJECT_ROOT / "custom_data" / "chroma").resolve()
+    assert s_rel.knowledge_base_path == (PROJECT_ROOT / "custom_data" / "faq.json").resolve()

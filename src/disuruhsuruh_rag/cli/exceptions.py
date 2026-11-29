@@ -1,11 +1,14 @@
 """Exception definitions for the Disuruhsuruh RAG CLI."""
 
+from disuruhsuruh_rag.service.exceptions import CollectionNotIndexedError
+
 
 class CLIError(Exception):
     """Base exception for CLI operations."""
     pass
 
 
-class CollectionNotIndexedError(CLIError):
-    """Raised when the vector store collection does not exist or has zero records."""
-    pass
+__all__ = [
+    "CLIError",
+    "CollectionNotIndexedError",
+]
