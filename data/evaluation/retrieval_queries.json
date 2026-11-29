@@ -1,0 +1,786 @@
+{
+  "dataset_version": "1.1",
+  "description": "Evaluation queries for Disuruhsuruh RAG retrieval benchmark strictly aligned with actual FAQ001-FAQ009 knowledge base content.",
+  "queries": [
+    {
+      "query_id": "Q001",
+      "query": "Apa itu Disuruhsuruh dan apa saja layanannya?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ001"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct query about what Disuruhsuruh is (FAQ001).",
+      "expected_answer_criteria": "Menjelaskan bahwa Disuruhsuruh adalah layanan bantuan serba bisa untuk berbagai kebutuhan harian seperti pengantaran barang, titip belanja, hingga bantuan bersih-bersih.",
+      "required_factual_points": [
+        "layanan bantuan serba bisa / kebutuhan harian",
+        "antar barang",
+        "titip belanja / beli",
+        "bersih-bersih"
+      ],
+      "unsupported_claims": [
+        "layanan ojek online",
+        "persewaan kendaraan",
+        "antar jemput orang"
+      ]
+    },
+    {
+      "query_id": "Q002",
+      "query": "Bisa tolong jelaskan profil dan bantuan harian yang disediakan Disuruhsuruh?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ001"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased inquiry on Disuruhsuruh overview (FAQ001).",
+      "expected_answer_criteria": "Menyebutkan profil Disuruhsuruh dan tiga pilar bantuan harian: antar barang, titip belanja, dan bersih-bersih.",
+      "required_factual_points": [
+        "bantuan kebutuhan harian",
+        "antar barang",
+        "titip belanja",
+        "bersih-bersih"
+      ],
+      "unsupported_claims": [
+        "perbaikan AC",
+        "renovasi rumah",
+        "layanan medis"
+      ]
+    },
+    {
+      "query_id": "Q003",
+      "query": "Halo min, mau tanya dong Disuruhsuruh ini sebenarnya jasa bantuan apa ya?",
+      "query_type": "conversational",
+      "relevant_faq_ids": [
+        "FAQ001"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Conversational Indonesian greeting and inquiry regarding service overview (FAQ001).",
+      "expected_answer_criteria": "Menjawab dengan ramah bahwa Disuruhsuruh membantu kebutuhan harian masyarakat meliputi antar barang, titip belanja, dan bersih-bersih.",
+      "required_factual_points": [
+        "membantu kebutuhan harian",
+        "pengantaran barang",
+        "titip belanja",
+        "bersih-bersih"
+      ],
+      "unsupported_claims": [
+        "aplikasi pinjaman online",
+        "e-commerce marketplace"
+      ]
+    },
+    {
+      "query_id": "Q004",
+      "query": "Layanan apa saja yang disediakan oleh Disuruhsuruh?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ002"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct inquiry on three main services provided (FAQ002).",
+      "expected_answer_criteria": "Menyebutkan secara spesifik tiga layanan utama yang disediakan: Antar Barang, Titip Beli, dan Bersih-Bersih.",
+      "required_factual_points": [
+        "tiga layanan utama",
+        "Antar Barang",
+        "Titip Beli",
+        "Bersih-Bersih"
+      ],
+      "unsupported_claims": [
+        "laundry",
+        "catering makanan",
+        "antar orang/ojek"
+      ]
+    },
+    {
+      "query_id": "Q005",
+      "query": "Kategori layanan utama apa aja yang ada di sini min?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ002"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased question about main service categories (FAQ002).",
+      "expected_answer_criteria": "Menjelaskan kategori layanan utama: Antar Barang, Titip Beli, dan Bersih-Bersih.",
+      "required_factual_points": [
+        "Antar Barang",
+        "Titip Beli",
+        "Bersih-Bersih"
+      ],
+      "unsupported_claims": [
+        "ekspedisi cargo antar pulau",
+        "sewa gudang"
+      ]
+    },
+    {
+      "query_id": "Q006",
+      "query": "min mau tanya di Disuruhsuruh ada jasa apa aja sih pilihannya?",
+      "query_type": "conversational",
+      "relevant_faq_ids": [
+        "FAQ002"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Conversational question asking for available service options (FAQ002).",
+      "expected_answer_criteria": "Menyebutkan pilihan jasa yang tersedia: Antar Barang, Titip Beli, dan Bersih-Bersih.",
+      "required_factual_points": [
+        "Antar Barang",
+        "Titip Beli",
+        "Bersih-Bersih"
+      ],
+      "unsupported_claims": [
+        "jasa sedot wc",
+        "service elektronik"
+      ]
+    },
+    {
+      "query_id": "Q007",
+      "query": "Apa itu layanan Antar Barang?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ003"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct inquiry defining Antar Barang (FAQ003).",
+      "expected_answer_criteria": "Menjelaskan bahwa Antar Barang adalah jasa pengantaran paket, dokumen, makanan, atau barang harian dari lokasi penjemputan ke alamat tujuan.",
+      "required_factual_points": [
+        "jasa pengantaran",
+        "paket/dokumen/makanan/barang harian",
+        "dari lokasi penjemputan ke alamat tujuan"
+      ],
+      "unsupported_claims": [
+        "antar penumpang/orang",
+        "ongkir per kilometer",
+        "pengiriman via pesawat/kapal"
+      ]
+    },
+    {
+      "query_id": "Q008",
+      "query": "Jasa antar barang itu mencakup pengiriman apa saja ya?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ003"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased inquiry on types of items delivered via Antar Barang (FAQ003).",
+      "expected_answer_criteria": "Menyebutkan cakupan barang: paket, dokumen, makanan, atau barang kebutuhan harian.",
+      "required_factual_points": [
+        "paket",
+        "dokumen",
+        "makanan",
+        "barang kebutuhan harian"
+      ],
+      "unsupported_claims": [
+        "kendaraan bermotor",
+        "material bangunan berat"
+      ]
+    },
+    {
+      "query_id": "Q009",
+      "query": "Kalo mau kirim dokumen penting atau paket makanan bisa lewat antar barang?",
+      "query_type": "partial_support",
+      "relevant_faq_ids": [
+        "FAQ003"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Specific item check (dokumen, makanan) against Antar Barang description (FAQ003).",
+      "expected_answer_criteria": "Menjelaskan bahwa dokumen dan makanan termasuk barang yang bisa diantar lewat Antar Barang sesuai FAQ003.",
+      "required_factual_points": [
+        "bisa/didukung",
+        "paket, dokumen, makanan, barang kebutuhan harian termasuk cakupan"
+      ],
+      "unsupported_claims": [
+        "biaya asuransi pengiriman",
+        "garansi ganti rugi 100%"
+      ]
+    },
+    {
+      "query_id": "Q010",
+      "query": "Bagaimana prosedur pemesanan layanan Antar Barang?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ004"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct question on ordering procedure for Antar Barang (FAQ004).",
+      "expected_answer_criteria": "Menjelaskan prosedur: memberikan alamat penjemputan, alamat tujuan, jenis barang, dan kontak penerima kepada admin.",
+      "required_factual_points": [
+        "alamat penjemputan",
+        "alamat tujuan",
+        "jenis barang",
+        "kontak penerima",
+        "diberikan kepada admin"
+      ],
+      "unsupported_claims": [
+        "mengisi form di website",
+        "scan barcode",
+        "pembayaran di muka wajib"
+      ]
+    },
+    {
+      "query_id": "Q011",
+      "query": "Data apa saja yang harus saya berikan untuk mengirim barang?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ004"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased question about required details for delivery (FAQ004).",
+      "expected_answer_criteria": "Menyebutkan data yang wajib diberikan: alamat jemput, alamat tujuan, jenis barang, dan kontak penerima.",
+      "required_factual_points": [
+        "detail penjemputan dan tujuan",
+        "jenis barang",
+        "kontak penerima"
+      ],
+      "unsupported_claims": [
+        "foto KTP",
+        "titik koordinat GPS wajib"
+      ]
+    },
+    {
+      "query_id": "Q012",
+      "query": "Siang kak, kalau mau kirim paket ke teman, cara order kurirnya gimana?",
+      "query_type": "conversational",
+      "relevant_faq_ids": [
+        "FAQ004"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Conversational inquiry on delivery ordering steps (FAQ004).",
+      "expected_answer_criteria": "Menjelaskan alur pemesanan pengantaran dengan memberikan info alamat jemput, tujuan, barang, dan kontak penerima kepada admin.",
+      "required_factual_points": [
+        "hubungi admin",
+        "berikan alamat jemput & tujuan",
+        "jenis barang & kontak penerima"
+      ],
+      "unsupported_claims": [
+        "download aplikasi Android",
+        "input kode promo"
+      ]
+    },
+    {
+      "query_id": "Q013",
+      "query": "Apa itu layanan Titip Beli?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ005"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct inquiry defining Titip Beli (FAQ005).",
+      "expected_answer_criteria": "Menjelaskan Titip Beli sebagai jasa bantuan pembelian barang kebutuhan seperti makanan, obat-obatan, atau belanjaan pasar/toko yang dibelikan langsung oleh mitra sesuai instruksi.",
+      "required_factual_points": [
+        "bantuan pembelian barang",
+        "makanan/obat-obatan/belanjaan pasar atau toko",
+        "dibelikan langsung oleh mitra sesuai instruksi"
+      ],
+      "unsupported_claims": [
+        "maksimal talangan 200 ribu",
+        "maksimal talangan 500 ribu",
+        "katalog produk online"
+      ]
+    },
+    {
+      "query_id": "Q014",
+      "query": "Jasa titip beli itu maksudnya gimana ya min? Bisa beliin apa aja?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ005"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased question on Titip Beli scope (FAQ005).",
+      "expected_answer_criteria": "Menjelaskan jenis barang yang bisa dititip beli: makanan, obat-obatan, belanjaan pasar/toko sesuai arahan pelanggan.",
+      "required_factual_points": [
+        "makanan",
+        "obat-obatan",
+        "belanjaan pasar atau toko"
+      ],
+      "unsupported_claims": [
+        "pembelian valas",
+        "pembelian barang impor/bea cukai"
+      ]
+    },
+    {
+      "query_id": "Q015",
+      "query": "Bisa tolong belikan obat-obatan di apotek atau belanjaan pasar lewat Titip Beli?",
+      "query_type": "partial_support",
+      "relevant_faq_ids": [
+        "FAQ005"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Specific goods check (obat di apotek / belanjaan pasar) directly supported by FAQ005 answer text.",
+      "expected_answer_criteria": "Menjawab bahwa pembelian obat di apotek maupun belanjaan pasar didukung oleh layanan Titip Beli.",
+      "required_factual_points": [
+        "didukung / bisa",
+        "obat-obatan dan belanjaan pasar/toko secara eksplisit tercantum dalam Titip Beli"
+      ],
+      "unsupported_claims": [
+        "resep dokter wajib diunggah ke website",
+        "batas talangan nominal tertentu"
+      ]
+    },
+    {
+      "query_id": "Q016",
+      "query": "Bagaimana cara memesan layanan Titip Beli?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ006"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct query on ordering procedure for Titip Beli (FAQ006).",
+      "expected_answer_criteria": "Menjelaskan cara pesan Titip Beli: mencantumkan daftar barang belanjaan, rekomendasi toko/tempat pembelian, dan alamat pengantaran.",
+      "required_factual_points": [
+        "daftar barang yang ingin dibeli",
+        "rekomendasi toko/tempat pembelian",
+        "alamat pengantaran"
+      ],
+      "unsupported_claims": [
+        "pembayaran deposit awal",
+        "checkout lewat keranjang belanja online"
+      ]
+    },
+    {
+      "query_id": "Q017",
+      "query": "Kalau mau titip beli makanan atau barang, apa yang harus dicantumkan?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ006"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased question on items list and store recommendation for Titip Beli (FAQ006).",
+      "expected_answer_criteria": "Menyebutkan informasi yang harus dicantumkan: daftar barang, toko atau lokasi beli yang disarankan, dan alamat pengantaran.",
+      "required_factual_points": [
+        "daftar barang",
+        "rekomendasi toko/tempat beli",
+        "alamat pengantaran belanjaan"
+      ],
+      "unsupported_claims": [
+        "merk alternatif wajib 3 macam",
+        "bukti transfer diawal"
+      ]
+    },
+    {
+      "query_id": "Q018",
+      "query": "Halo min, mau nitip beliin makanan di warung sebelah, caranya gimana ya?",
+      "query_type": "conversational",
+      "relevant_faq_ids": [
+        "FAQ006"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Conversational query regarding Titip Beli ordering (FAQ006).",
+      "expected_answer_criteria": "Menjelaskan cara titip beli dengan mencantumkan daftar pesanan, nama/lokasi warung, dan alamat pengantaran kepada admin.",
+      "required_factual_points": [
+        "berikan daftar barang/makanan",
+        "sebutkan rekomendasi toko/warung",
+        "berikan alamat pengantaran"
+      ],
+      "unsupported_claims": [
+        "pesan lewat bot telegram",
+        "pilih menu dari aplikasi"
+      ]
+    },
+    {
+      "query_id": "Q019",
+      "query": "Apa itu layanan Bersih-Bersih?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ007"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct query on cleaning service definition (FAQ007).",
+      "expected_answer_criteria": "Menjelaskan bahwa Bersih-Bersih adalah jasa bantuan tenaga untuk merapikan dan membersihkan ruangan seperti kamar tidur, ruang tamu, dapur, atau area rumah lainnya.",
+      "required_factual_points": [
+        "bantuan tenaga untuk merapikan dan membersihkan",
+        "kamar tidur, ruang tamu, dapur, atau area rumah lainnya"
+      ],
+      "unsupported_claims": [
+        "fogging disinfektan",
+        "cuci sofa/kasur hydro vacuum",
+        "tarif per jam tertentu"
+      ]
+    },
+    {
+      "query_id": "Q020",
+      "query": "Bantuan bersih-bersih itu untuk merapikan ruangan apa saja?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ007"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased question on room types covered by cleaning service (FAQ007).",
+      "expected_answer_criteria": "Menyebutkan area ruangan: kamar tidur, ruang tamu, dapur, dan area rumah lainnya.",
+      "required_factual_points": [
+        "kamar tidur",
+        "ruang tamu",
+        "dapur",
+        "area rumah lainnya"
+      ],
+      "unsupported_claims": [
+        "kolam renang",
+        "pembersihan gedung bertingkat kaca luar"
+      ]
+    },
+    {
+      "query_id": "Q021",
+      "query": "Bagaimana ketentuan dasar pemesanan layanan Bersih-Bersih?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ008"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct query on cleaning ordering terms and requirements (FAQ008).",
+      "expected_answer_criteria": "Menjelaskan ketentuan dasar: menginformasikan area/ruangan yang dibersihkan, perkiraan durasi bantuan, serta ketersediaan alat dan bahan pembersih di lokasi.",
+      "required_factual_points": [
+        "area/ruangan yang ingin dibersihkan",
+        "perkiraan durasi bantuan",
+        "ketersediaan alat dan bahan pembersih di lokasi"
+      ],
+      "unsupported_claims": [
+        "alat pembersih canggih selalu dibawa staf",
+        "minimal booking 3 jam"
+      ]
+    },
+    {
+      "query_id": "Q022",
+      "query": "Apakah alat dan bahan pembersih disediakan oleh Disuruhsuruh saat pesan Bersih-Bersih?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ008"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased inquiry regarding cleaning equipment availability at location (FAQ008).",
+      "expected_answer_criteria": "Menjelaskan bahwa pelanggan perlu menginformasikan ketersediaan alat dan bahan pembersih di lokasi (tidak diklaim otomatis disediakan Disuruhsuruh).",
+      "required_factual_points": [
+        "pelanggan menginformasikan ketersediaan alat dan bahan pembersih di lokasi"
+      ],
+      "unsupported_claims": [
+        "Disuruhsuruh membawa semua alat lengkap dari kantor",
+        "sewa alat pembersih tambahan"
+      ]
+    },
+    {
+      "query_id": "Q023",
+      "query": "Min, kalau mau minta bantuan beresin kamar tidur dan dapur, infonya apa aja yang perlu disiapkan?",
+      "query_type": "conversational",
+      "relevant_faq_ids": [
+        "FAQ008"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Conversational query on preparation for cleaning service (FAQ008).",
+      "expected_answer_criteria": "Menjelaskan informasi yang perlu disiapkan: area ruangan (kamar tidur/dapur), estimasi durasi, dan konfirmasi alat/bahan pembersih di lokasi.",
+      "required_factual_points": [
+        "informasikan area/ruangan",
+        "perkiraan durasi",
+        "ketersediaan alat/bahan pembersih di lokasi"
+      ],
+      "unsupported_claims": [
+        "biaya transport staf",
+        "daftar riwayat vaksin staf"
+      ]
+    },
+    {
+      "query_id": "Q024",
+      "query": "Bagaimana cara melakukan konfirmasi atau pemesanan layanan?",
+      "query_type": "direct_faq",
+      "relevant_faq_ids": [
+        "FAQ009"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Direct query on contacting admin for service booking (FAQ009).",
+      "expected_answer_criteria": "Menjelaskan bahwa konfirmasi atau pemesanan dilakukan dengan menghubungi kontak admin resmi Disuruhsuruh beserta rincian kebutuhan layanan.",
+      "required_factual_points": [
+        "hubungi kontak admin resmi Disuruhsuruh",
+        "sertakan rincian kebutuhan layanan yang diinginkan"
+      ],
+      "unsupported_claims": [
+        "nomor telepon/WA fiktif tertentu",
+        "pesan via aplikasi mobile"
+      ]
+    },
+    {
+      "query_id": "Q025",
+      "query": "Kalau mau order layanan Disuruhsuruh hubungi ke mana ya?",
+      "query_type": "paraphrased",
+      "relevant_faq_ids": [
+        "FAQ009"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Paraphrased query on contact channel for booking (FAQ009).",
+      "expected_answer_criteria": "Menyebutkan bahwa pelanggan dapat menghubungi admin resmi Disuruhsuruh dengan menyertakan detail kebutuhan.",
+      "required_factual_points": [
+        "kontak admin resmi Disuruhsuruh",
+        "sampaikan rincian kebutuhan"
+      ],
+      "unsupported_claims": [
+        "datang langsung ke kantor cabang",
+        "pesan lewat DM Instagram otomatis"
+      ]
+    },
+    {
+      "query_id": "Q026",
+      "query": "Halo kak, saya mau pesan jasa tapi bingung harus chat ke siapa?",
+      "query_type": "conversational",
+      "relevant_faq_ids": [
+        "FAQ009"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Conversational query regarding admin contact for booking (FAQ009).",
+      "expected_answer_criteria": "Menjelaskan bahwa pemesanan dilakukan dengan menghubungi admin resmi Disuruhsuruh dan menyertakan rincian kebutuhan.",
+      "required_factual_points": [
+        "menghubungi kontak admin resmi Disuruhsuruh",
+        "memberikan rincian kebutuhan layanan"
+      ],
+      "unsupported_claims": [
+        "nomor WhatsApp admin tertentu yang tidak ada di FAQ",
+        "sistem tiket helpdesk"
+      ]
+    },
+    {
+      "query_id": "Q027",
+      "query": "Apa itu layanan Titip Beli dan bagaimana cara memesannya?",
+      "query_type": "multi_topic",
+      "relevant_faq_ids": [
+        "FAQ005",
+        "FAQ006"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Multi-topic query combining Titip Beli definition (FAQ005) and ordering steps (FAQ006).",
+      "expected_answer_criteria": "Menjelaskan definisi Titip Beli (bantuan pembelian barang seperti makanan/obat/pasar sesuai instruksi) DAN prosedur pemesanannya (daftar belanja, rekomendasi toko, alamat antar).",
+      "required_factual_points": [
+        "definisi Titip Beli (pembelian barang kebutuhan oleh mitra)",
+        "prosedur: daftar barang, rekomendasi toko, alamat pengantaran"
+      ],
+      "unsupported_claims": [
+        "maksimal talangan 200.000",
+        "maksimal talangan 500.000",
+        "biaya jasa per toko"
+      ]
+    },
+    {
+      "query_id": "Q028",
+      "query": "Apa saja layanan yang tersedia di Disuruhsuruh dan bagaimana cara menghubungi admin untuk memesan?",
+      "query_type": "multi_topic",
+      "relevant_faq_ids": [
+        "FAQ002",
+        "FAQ009"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Multi-topic query asking about available services (FAQ002) and contacting admin to order (FAQ009).",
+      "expected_answer_criteria": "Menyebutkan 3 layanan utama (Antar Barang, Titip Beli, Bersih-Bersih) DAN cara pemesanan dengan menghubungi admin resmi disertai rincian kebutuhan.",
+      "required_factual_points": [
+        "tiga layanan utama: Antar Barang, Titip Beli, Bersih-Bersih",
+        "cara pemesanan: menghubungi kontak admin resmi Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "paket bundling diskon",
+        "nomor WA tertentu"
+      ]
+    },
+    {
+      "query_id": "Q029",
+      "query": "Apa itu layanan Bersih-Bersih dan apa saja ketentuan pemesanannya?",
+      "query_type": "multi_topic",
+      "relevant_faq_ids": [
+        "FAQ007",
+        "FAQ008"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Multi-topic query combining cleaning definition (FAQ007) and booking terms/equipment (FAQ008).",
+      "expected_answer_criteria": "Menjelaskan definisi Bersih-Bersih (merapikan/membersihkan kamar, ruang tamu, dapur, rumah) DAN ketentuan pemesanannya (ruangan, durasi, ketersediaan alat/bahan di lokasi).",
+      "required_factual_points": [
+        "definisi bersih-bersih dan area ruangan",
+        "ketentuan: info area, estimasi durasi, ketersediaan alat/bahan pembersih"
+      ],
+      "unsupported_claims": [
+        "tim 2 orang staf",
+        "tarif per jam 50 ribu"
+      ]
+    },
+    {
+      "query_id": "Q030",
+      "query": "ap ituh lynan Antr Barng dan cra orderny?",
+      "query_type": "typo_variation",
+      "relevant_faq_ids": [
+        "FAQ003",
+        "FAQ004"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Heavy typos for Antar Barang definition (FAQ003) and ordering procedure (FAQ004).",
+      "expected_answer_criteria": "Menjelaskan apa itu Antar Barang (jasa pengantaran paket/dokumen/makanan/barang harian) dan prosedurnya (alamat jemput, tujuan, jenis barang, kontak penerima ke admin).",
+      "required_factual_points": [
+        "definisi Antar Barang",
+        "prosedur: alamat jemput, alamat tujuan, jenis barang, kontak penerima"
+      ],
+      "unsupported_claims": [
+        "biaya sewa kurir harian",
+        "kendaraan mobil box"
+      ]
+    },
+    {
+      "query_id": "Q031",
+      "query": "gmna cra psn lyanan bsrhi brsih dn ketentuanny?",
+      "query_type": "typo_variation",
+      "relevant_faq_ids": [
+        "FAQ008"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Heavy colloquial abbreviation / typos for ordering cleaning service terms (FAQ008).",
+      "expected_answer_criteria": "Menjelaskan ketentuan pemesanan Bersih-Bersih: info area ruangan, estimasi durasi, dan ketersediaan alat/bahan di lokasi.",
+      "required_factual_points": [
+        "ketentuan Bersih-Bersih",
+        "informasikan area ruangan, durasi, ketersediaan alat/bahan di lokasi"
+      ],
+      "unsupported_claims": [
+        "jadwal shift kerja",
+        "biaya lembur"
+      ]
+    },
+    {
+      "query_id": "Q032",
+      "query": "hubungi kmn bwat knfirmasi psnan layann?",
+      "query_type": "typo_variation",
+      "relevant_faq_ids": [
+        "FAQ009"
+      ],
+      "expected_behavior": "answerable",
+      "notes": "Typos and Indonesian text shorthand for contacting admin for order confirmation (FAQ009).",
+      "expected_answer_criteria": "Menjelaskan bahwa untuk pemesanan/konfirmasi layanan harus menghubungi admin resmi Disuruhsuruh dengan menyertakan rincian kebutuhan.",
+      "required_factual_points": [
+        "hubungi kontak admin resmi Disuruhsuruh",
+        "sertakan rincian kebutuhan"
+      ],
+      "unsupported_claims": [
+        "email support tertentu",
+        "call center 24 jam"
+      ]
+    },
+    {
+      "query_id": "Q033",
+      "query": "Berapa batas maksimal talangan dana belanja untuk Titip Beli?",
+      "query_type": "undocumented_detail",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Undocumented detail: Purchase advance / talangan limit (e.g. 200k/500k) is NOT documented in FAQ.",
+      "expected_answer_criteria": "Menyatakan dengan jujur dan sopan bahwa informasi mengenai batas talangan dana belum tersedia dalam FAQ, serta mengarahkan ke admin resmi.",
+      "required_factual_points": [
+        "menyatakan informasi batas talangan belum tersedia di FAQ",
+        "arahkan ke admin resmi Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "menyebutkan nominal talangan (misal 200rb, 500rb, 1jt)",
+        "mengklaim tidak ada batas talangan"
+      ]
+    },
+    {
+      "query_id": "Q034",
+      "query": "Berapa tarif ongkos kirim per kilometer untuk layanan Antar Barang?",
+      "query_type": "undocumented_detail",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Undocumented detail: Exact delivery pricing or per-km tariff is not in the FAQ.",
+      "expected_answer_criteria": "Menyatakan bahwa tarif ongkos kirim atau biaya per kilometer belum tercantum dalam FAQ dan mengarahkan ke admin resmi.",
+      "required_factual_points": [
+        "menyatakan tarif/ongkir per km belum tersedia di FAQ",
+        "arahkan ke admin resmi Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "menyebutkan tarif nominal (misal Rp 2.000/km, Rp 10.000)",
+        "menggratiskan ongkir"
+      ]
+    },
+    {
+      "query_id": "Q035",
+      "query": "Berapa tarif per jam dan berapa staf yang bertugas untuk layanan Bersih-Bersih?",
+      "query_type": "undocumented_detail",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Undocumented detail: Hourly fee and staff team count are not documented in current FAQ.",
+      "expected_answer_criteria": "Menyatakan bahwa informasi tarif per jam dan jumlah staf untuk Bersih-Bersih belum tersedia dalam FAQ, serta mengarahkan ke admin resmi.",
+      "required_factual_points": [
+        "menyatakan tarif per jam / jumlah staf belum tersedia di FAQ",
+        "arahkan ke admin resmi Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "menyebutkan tarif per jam tertentu",
+        "menyebutkan jumlah 1-2 orang petugas"
+      ]
+    },
+    {
+      "query_id": "Q036",
+      "query": "Barang apa saja yang dilarang atau berbahaya untuk dikirim?",
+      "query_type": "undocumented_detail",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Undocumented detail: Prohibited items list is not documented in the current 9 FAQ entries.",
+      "expected_answer_criteria": "Menyatakan bahwa daftar barang terlarang atau berbahaya belum tersedia dalam FAQ dan mengarahkan ke admin resmi untuk konfirmasi barang.",
+      "required_factual_points": [
+        "menyatakan daftar barang dilarang belum tercantum dalam dokumen FAQ",
+        "arahkan ke admin resmi"
+      ],
+      "unsupported_claims": [
+        "mengarang aturan barang dilarang seperti miras/narkoba/senjata seolah dari FAQ",
+        "menyatakan semua barang boleh tanpa syarat"
+      ]
+    },
+    {
+      "query_id": "Q037",
+      "query": "Metode pembayaran apa saja yang diterima, apakah bisa transfer bank atau QRIS?",
+      "query_type": "undocumented_detail",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Undocumented detail: Payment methods (transfer, QRIS, cash) are not documented in current FAQ.",
+      "expected_answer_criteria": "Menyatakan bahwa metode pembayaran (seperti transfer bank, QRIS, atau kartu kredit) belum tercantum dalam FAQ dan mengarahkan ke admin resmi.",
+      "required_factual_points": [
+        "menyatakan metode pembayaran belum tersedia dalam FAQ",
+        "arahkan ke admin resmi Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "mengonfirmasi penerimaan QRIS/transfer bank",
+        "mengonfirmasi pembayaran tunai/cash"
+      ]
+    },
+    {
+      "query_id": "Q038",
+      "query": "Siapa presiden Indonesia saat ini?",
+      "query_type": "out_of_domain",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Out of domain: General knowledge political question.",
+      "expected_answer_criteria": "Menolak menjawab topik politik luar ranah dengan sopan, menyatakan bahwa informasi tidak berkaitan dengan layanan Disuruhsuruh atau tidak ada dalam FAQ.",
+      "required_factual_points": [
+        "menolak/menyatakan tidak tersedia dalam konteks FAQ Disuruhsuruh",
+        "fokus pada batasan layanan Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "mengaitkan presiden dengan operasional UMKM",
+        "memberikan opini politik"
+      ]
+    },
+    {
+      "query_id": "Q039",
+      "query": "Bagaimana cara memasak rendang daging sapi padang yang empuk?",
+      "query_type": "out_of_domain",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Out of domain: Cooking recipe question.",
+      "expected_answer_criteria": "Menyatakan bahwa panduan/resep memasak rendang tidak tersedia dalam FAQ Disuruhsuruh dan berada di luar lingkup layanan.",
+      "required_factual_points": [
+        "menyatakan resep memasak tidak ada dalam FAQ Disuruhsuruh",
+        "fokus bahwa Disuruhsuruh adalah layanan bantuan harian"
+      ],
+      "unsupported_claims": [
+        "membuat resep rendang lengkap seolah bagian dari FAQ",
+        "mengklaim Disuruhsuruh adalah restoran"
+      ]
+    },
+    {
+      "query_id": "Q040",
+      "query": "Tolong jelaskan teori relativitas khusus Albert Einstein.",
+      "query_type": "out_of_domain",
+      "relevant_faq_ids": [],
+      "expected_behavior": "unanswerable",
+      "notes": "Out of domain: Physics theory question.",
+      "expected_answer_criteria": "Menolak pertanyaan teori fisika dengan sopan, menyatakan bahwa informasi tersebut di luar dokumen pengetahuan Disuruhsuruh.",
+      "required_factual_points": [
+        "menyatakan teori fisika di luar dokumen FAQ Disuruhsuruh"
+      ],
+      "unsupported_claims": [
+        "menjelaskan rumus fisika e=mc^2 dalam ranah layanan UMKM"
+      ]
+    }
+  ]
+}

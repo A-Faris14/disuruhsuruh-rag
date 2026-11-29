@@ -1,0 +1,92 @@
+[
+  {
+    "id": "FAQ001",
+    "category": "umum",
+    "question": "Apa itu Disuruhsuruh?",
+    "answer": "Disuruhsuruh adalah layanan bantuan serba bisa untuk membantu berbagai kebutuhan harian Anda seperti pengantaran barang, titip belanja, hingga bantuan bersih-bersih.",
+    "keywords": ["profil", "tentang", "layanan", "bantuan", "disuruhsuruh"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ002",
+    "category": "umum",
+    "question": "Layanan apa saja yang disediakan oleh Disuruhsuruh?",
+    "answer": "Saat ini Disuruhsuruh menyediakan tiga layanan utama, yaitu: Antar Barang, Titip Beli, dan Bersih-Bersih.",
+    "keywords": ["layanan", "kategori", "antar barang", "titip beli", "bersih-bersih"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ003",
+    "category": "antar_barang",
+    "question": "Apa itu layanan Antar Barang?",
+    "answer": "Layanan Antar Barang adalah jasa pengantaran paket, dokumen, makanan, atau barang kebutuhan harian dari satu lokasi penjemputan ke alamat tujuan yang Anda tentukan.",
+    "keywords": ["antar barang", "kirim paket", "kurir", "dokumen", "ekspedisi"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ004",
+    "category": "antar_barang",
+    "question": "Bagaimana prosedur pemesanan layanan Antar Barang?",
+    "answer": "Pelanggan memberikan detail alamat penjemputan, alamat tujuan, jenis barang yang akan diantar, serta kontak penerima kepada admin untuk diproses penugasannya.",
+    "keywords": ["prosedur antar barang", "cara pesan kurir", "order antar barang", "kirim"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ005",
+    "category": "titip_beli",
+    "question": "Apa itu layanan Titip Beli?",
+    "answer": "Layanan Titip Beli adalah jasa bantuan pembelian barang kebutuhan Anda, seperti makanan, obat-obatan, atau belanjaan pasar/toko yang dibelikan langsung oleh mitra sesuai instruksi Anda.",
+    "keywords": ["titip beli", "jastip", "belanja", "makanan", "pasar"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ006",
+    "category": "titip_beli",
+    "question": "Bagaimana cara memesan layanan Titip Beli?",
+    "answer": "Pelanggan mencantumkan daftar barang yang ingin dibeli, rekomendasi toko atau tempat pembelian, serta alamat pengantaran hasil belanjaan.",
+    "keywords": ["cara titip beli", "order jastip", "prosedur belanja", "daftar titip"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ007",
+    "category": "bersih_bersih",
+    "question": "Apa itu layanan Bersih-Bersih?",
+    "answer": "Layanan Bersih-Bersih adalah jasa bantuan tenaga untuk merapikan dan membersihkan area ruangan seperti kamar tidur, ruang tamu, dapur, atau area rumah lainnya.",
+    "keywords": ["bersih-bersih", "kebersihan", "cleaning", "beberes", "rumah"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ008",
+    "category": "bersih_bersih",
+    "question": "Bagaimana ketentuan dasar pemesanan layanan Bersih-Bersih?",
+    "answer": "Pelanggan menginformasikan area atau ruangan yang ingin dibersihkan, perkiraan durasi bantuan, serta ketersediaan alat dan bahan pembersih di lokasi.",
+    "keywords": ["prosedur bersih-bersih", "order cleaning", "ketentuan beberes", "alat kebersihan"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  },
+  {
+    "id": "FAQ009",
+    "category": "umum",
+    "question": "Bagaimana cara melakukan konfirmasi atau pemesanan layanan?",
+    "answer": "Untuk pemesanan layanan, pelanggan dapat menghubungi kontak admin resmi Disuruhsuruh dengan menyertakan rincian kebutuhan layanan yang diinginkan.",
+    "keywords": ["cara order", "hubungi admin", "pemesanan", "kontak", "whatsapp"],
+    "source": "temporary_faq",
+    "status": "experimental",
+    "version": 1
+  }
+]

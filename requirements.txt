@@ -1,0 +1,23 @@
+# Core Configuration & Validation
+pydantic>=2.7.0
+pydantic-settings>=2.2.0
+python-dotenv>=1.0.1
+
+# Embedding SDKs
+google-genai>=0.1.1
+openai>=1.30.0
+
+# Vector Database (Planned for Part 5)
+chromadb>=0.5.0
+
+# LLM Provider SDKs
+google-genai>=0.1.1
+openai>=1.30.0
+groq>=0.9.0
+
+
+# Testing & Development Tooling
+pytest>=8.2.0
+
+# Optional Local Embedding Stack (BGE-M3 on CPU):
+# Install via: pip install sentence-transformers torch

@@ -1,0 +1,32 @@
+[
+  {
+    "experiment_id": "gemini_gemini-2.5-flash_skipped",
+    "provider_name": "gemini",
+    "model_name": "gemini-2.5-flash",
+    "experiment_type": "controlled_generation",
+    "status": "skipped",
+    "skip_reason": "Gemini API key is missing. Set GEMINI_API_KEY environment variable.",
+    "aggregate_scores": null,
+    "query_results": []
+  },
+  {
+    "experiment_id": "groq_llama-3.3-70b-versatile_skipped",
+    "provider_name": "groq",
+    "model_name": "llama-3.3-70b-versatile",
+    "experiment_type": "controlled_generation",
+    "status": "skipped",
+    "skip_reason": "Groq API key is missing. Set GROQ_API_KEY environment variable.",
+    "aggregate_scores": null,
+    "query_results": []
+  },
+  {
+    "experiment_id": "openai_gpt-4o-mini_skipped",
+    "provider_name": "openai",
+    "model_name": "gpt-4o-mini",
+    "experiment_type": "controlled_generation",
+    "status": "skipped",
+    "skip_reason": "OpenAI API key is missing. Set OPENAI_API_KEY environment variable.",
+    "aggregate_scores": null,
+    "query_results": []
+  }
+]

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "disuruhsuruh-rag"
+version = "0.1.0"
+description = "Modular RAG chatbot for Disuruhsuruh UMKM customer service"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "python-dotenv>=1.0.1",
+    "google-genai>=3.0.0",
+    "openai>=1.30.0",
+    "groq>=0.9.0",
+
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0",
+]
+local-embeddings = [
+    "sentence-transformers>=3.0.0",
+    "torch>=2.2.0",
+]
+
+[project.scripts]
+disuruhsuruh-rag = "disuruhsuruh_rag.cli.main:main"
+
+[tool.setuptools.packages.find]
+
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+

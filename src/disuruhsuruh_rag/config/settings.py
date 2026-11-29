@@ -1,0 +1,161 @@
+"""Configuration models and loader for Disuruhsuruh RAG."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal, Optional
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Centralized configuration loaded from environment variables and/or .env."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # General Environment
+    environment: str = Field(default="development", description="Runtime environment")
+    log_level: str = Field(default="INFO", description="Logging verbosity")
+
+    # Embedding Provider Configuration
+    # Supported: "gemini", "openai", "bge_m3" (accepts "bge-m3" for backward compatibility)
+    embedding_provider: Literal["gemini", "openai", "bge_m3", "bge-m3"] = Field(
+        default="gemini",
+        description="Active embedding provider candidate",
+    )
+
+    # Gemini Embedding Settings
+    gemini_embedding_model: str = Field(
+        default="gemini-embedding-001",
+        description="Gemini embedding model identifier",
+    )
+    gemini_embedding_dimensions: int = Field(
+        default=3072,
+        gt=0,
+        description="Output dimensions for Gemini embedding",
+    )
+    gemini_api_key: Optional[str] = Field(
+        default=None,
+        description="Google Gemini API key",
+    )
+
+    # OpenAI Embedding Settings
+    openai_embedding_model: str = Field(
+        default="text-embedding-3-small",
+        description="OpenAI embedding model identifier",
+    )
+    openai_embedding_dimensions: int = Field(
+        default=1536,
+        gt=0,
+        description="Output dimensions for OpenAI embedding",
+    )
+    openai_api_key: Optional[str] = Field(
+        default=None,
+        description="OpenAI API key",
+    )
+
+    # BGE-M3 Local Embedding Settings
+    bge_m3_model: str = Field(
+        default="BAAI/bge-m3",
+        description="HuggingFace model identifier for BGE-M3",
+    )
+    bge_m3_dimensions: int = Field(
+        default=1024,
+        gt=0,
+        description="Output dimensions for BGE-M3 embedding",
+    )
+
+    # Legacy/Fallback Embedding setting for backward compatibility
+    embedding_model: Optional[str] = Field(
+        default=None,
+        description="Legacy fallback embedding model setting",
+    )
+
+    # LLM Provider Configuration
+    llm_provider: Literal["gemini", "groq", "openai"] = Field(
+        default="gemini",
+        description="Active LLM provider candidate",
+    )
+    gemini_llm_model: str = Field(
+        default="gemini-3.8-flash",
+        description="Gemini LLM model identifier",
+    )
+    groq_llm_model: str = Field(
+        default="openai/gpt-oss-120b",
+        description="Groq LLM model identifier",
+    )
+    openai_llm_model: str = Field(
+        default="gpt-4o-mini",
+        description="OpenAI LLM model identifier",
+    )
+    llm_model: Optional[str] = Field(
+        default=None,
+        description="Optional explicit override model identifier across providers",
+    )
+    groq_api_key: Optional[str] = Field(
+        default=None,
+        description="Groq API key",
+    )
+
+    def get_effective_llm_model(self, provider: Optional[str] = None) -> str:
+        """Return the effective LLM model for the given or active provider."""
+        if self.llm_model:
+            return self.llm_model
+        target_provider = (provider or self.llm_provider).lower()
+        if target_provider == "gemini":
+            return self.gemini_llm_model
+        elif target_provider == "groq":
+            return self.groq_llm_model
+        elif target_provider == "openai":
+            return self.openai_llm_model
+        return self.gemini_llm_model
+
+
+    # ChromaDB Configuration
+    chroma_persist_directory: Path = Field(
+        default=Path("./data/chromadb"),
+        description="Local directory for ChromaDB vector store",
+    )
+    chroma_collection_name: str = Field(
+        default="disuruhsuruh_kb",
+        description="Collection name inside ChromaDB",
+    )
+
+    # Retrieval and Generation Parameters
+    retrieval_top_k: int = Field(
+        default=3,
+        ge=1,
+        description="Number of relevant documents to retrieve",
+    )
+    retrieval_similarity_threshold: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Optional similarity score threshold for filtering (default: None, uncalibrated)",
+    )
+    llm_temperature: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=2.0,
+        description="Temperature for generation (0.0 for deterministic answers)",
+    )
+    llm_max_tokens: int = Field(
+        default=512,
+        ge=1,
+        description="Maximum token count for LLM response",
+    )
+
+    # Knowledge Base Path
+    knowledge_base_path: Path = Field(
+        default=Path("./data/knowledge_base/faq.json"),
+        description="Path to knowledge base JSON file",
+    )
+
+
+@lru_cache()
+def get_settings() -> Settings:
+    """Return a cached singleton instance of Settings."""
+    return Settings()
