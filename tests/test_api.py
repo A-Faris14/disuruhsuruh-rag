@@ -402,3 +402,95 @@ def test_chat_error_mapping_and_sanitization(monkeypatch, raised_exc, expected_s
     assert set(body.keys()) == {"detail"}
     for leaked in ("AIza", "Gemini", "C:/", "internal bug", "template failure", "overload", "disuruhsuruh_kb"):
         assert leaked not in body["detail"]
+
+
+# ---------------------------------------------------------------------------
+# 5. API Logging Configuration
+# ---------------------------------------------------------------------------
+def test_configure_api_logging_respects_env_and_avoids_duplicate_handlers(monkeypatch):
+    import io
+    import logging
+    from disuruhsuruh_rag.api.lifespan import configure_api_logging
+
+    pkg_logger = logging.getLogger("disuruhsuruh_rag")
+    root_logger = logging.getLogger()
+    original_level = pkg_logger.level
+    original_handlers = list(pkg_logger.handlers)
+    original_propagate = pkg_logger.propagate
+    saved_root_handlers = list(root_logger.handlers)
+
+    try:
+        pkg_logger.handlers.clear()
+        monkeypatch.setenv("LOG_LEVEL", "DEBUG")
+
+        level1 = configure_api_logging()
+        assert level1 == logging.DEBUG
+        assert pkg_logger.level == logging.DEBUG
+
+        # Invalid level falls back safely to INFO
+        monkeypatch.setenv("LOG_LEVEL", "NOT_A_LEVEL")
+        level2 = configure_api_logging()
+        assert level2 == logging.INFO
+        assert pkg_logger.level == logging.INFO
+
+        # Case 1: Root has an existing handler -> propagate=True even if previously False
+        root_stream = io.StringIO()
+        root_handler = logging.StreamHandler(root_stream)
+        root_logger.handlers[:] = [root_handler]
+        pkg_logger.handlers.clear()
+        pkg_logger.propagate = False
+
+        configure_api_logging("INFO")
+        assert pkg_logger.propagate is True
+        assert len(pkg_logger.handlers) == 0
+        logging.getLogger("disuruhsuruh_rag.api.test").info("root-captured-msg")
+        assert "root-captured-msg" in root_stream.getvalue()
+
+        # Case 2: Standalone mode without root handlers -> attaches 1 StreamHandler, propagate=False
+        root_logger.handlers.clear()
+        pkg_logger.handlers.clear()
+        standalone_stream = io.StringIO()
+        with patch("disuruhsuruh_rag.api.lifespan.logging.StreamHandler", return_value=logging.StreamHandler(standalone_stream)):
+            configure_api_logging("WARNING")
+            configure_api_logging("WARNING")
+
+        assert len(pkg_logger.handlers) == 1
+        assert pkg_logger.propagate is False
+        logging.getLogger("disuruhsuruh_rag.api.test").warning("standalone-msg")
+        assert "standalone-msg" in standalone_stream.getvalue()
+
+        # Case 3: Existing handler on pkg_logger is preserved without duplication
+        custom_handler = logging.NullHandler()
+        pkg_logger.handlers[:] = [custom_handler]
+        configure_api_logging("INFO")
+        assert pkg_logger.handlers == [custom_handler]
+    finally:
+        root_logger.handlers[:] = saved_root_handlers
+        pkg_logger.handlers[:] = original_handlers
+        pkg_logger.setLevel(original_level)
+        pkg_logger.propagate = original_propagate
+
+
+def test_api_logging_captured_by_pytest_caplog(caplog, monkeypatch):
+    import logging
+    from disuruhsuruh_rag.api.lifespan import configure_api_logging
+
+    pkg_logger = logging.getLogger("disuruhsuruh_rag")
+    original_level = pkg_logger.level
+    original_handlers = list(pkg_logger.handlers)
+    original_propagate = pkg_logger.propagate
+
+    try:
+        pkg_logger.handlers.clear()
+        pkg_logger.propagate = False
+        monkeypatch.setenv("LOG_LEVEL", "INFO")
+
+        configure_api_logging()
+        with caplog.at_level(logging.INFO, logger="disuruhsuruh_rag"):
+            logging.getLogger("disuruhsuruh_rag.api.lifespan").info("caplog-visible-msg")
+
+        assert "caplog-visible-msg" in caplog.text
+    finally:
+        pkg_logger.handlers[:] = original_handlers
+        pkg_logger.setLevel(original_level)
+        pkg_logger.propagate = original_propagate

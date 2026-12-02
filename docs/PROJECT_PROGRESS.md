@@ -70,73 +70,68 @@ For project overview and CLI usage, see [README.md](../README.md). For forward-l
 
 ## C. V2 — API Integration
 
-**Status:** Planned / Design Stage (not yet implemented)
+**Status:** Completed (FastAPI v1, Milestone 1, and Milestone 2 Approved)
 
 ### Objective & Rationale
 Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP via FastAPI so web or external clients can consume the chatbot without duplicating RAG logic or modifying CLI workflows.
 
-### Current Implementation Status
-- `src/disuruhsuruh_rag/api/` **does not exist**.
-- `fastapi` is **not** declared in [pyproject.toml](../pyproject.toml) or [requirements.txt](../requirements.txt) and is not installed in `.venv` (`uvicorn 0.54.0` is present in `.venv` as a transitive dependency).
-- No HTTP endpoints, Bearer authentication, readiness state tracking, or API tests exist yet.
+### Implemented V2 Components & Milestones
 
-### Agreed Architecture & Design Decisions
-- **Proposed Endpoints**:
-  - `GET /health` — Liveness probe indicating the API process is alive.
-  - `GET /ready` — Readiness probe indicating whether `RAGPipeline` initialization has completed successfully (must remain separate from liveness; initialization failure must not terminate the server).
-  - `POST /chat` — Accepts `{"query": "..."}` only (provider/model remain backend-managed), delegates to the process-scoped `RAGPipeline`, and returns a **filtered public response** rather than the full internal `RAGResponse`.
-- **Authentication**: Bearer token authentication isolated from CLI configuration and applied to `POST /chat` only (not `/health` or `/ready`).
-- **Error Handling & Logging**: Public API errors must be sanitized (no raw `str(exc)`), provider authentication errors must not be mapped to client Bearer `401` errors, and raw user queries must not be logged by default.
-- **Indexing Lifecycle**: API startup must use `initialize_rag_pipeline(check_collection=True)` and must never trigger automatic knowledge-base indexing.
-- **Concurrency Scope**: Target 1 Uvicorn worker for MVP; perform targeted investigation and fixes (rather than adding unnecessary global locks) for shared-state risks such as unlocked lazy loading in `BGEM3EmbeddingProvider._ensure_model_loaded()` and thread-safety of `chromadb.PersistentClient` / SDK clients under concurrent requests.
-- **Testing Expectations**: Automated tests covering `/health`, `/ready` lifecycle (pending/ready/failed), Bearer auth isolation, sanitized error responses, metadata filtering, non-auto-indexing startup, and concurrency behavior.
+1. **FastAPI v1 Interface (`836c72f`, 2026-12-02 — `feat: add FastAPI v1 interface`)** ([api/](../src/disuruhsuruh_rag/api/), [tests/test_api.py](../tests/test_api.py)):
+   - Implemented `src/disuruhsuruh_rag/api/` (`main.py`, `lifespan.py`, `dependencies.py`, `auth.py`, `models.py`, `exceptions.py`, `routers/health.py`, `routers/chat.py`).
+   - `GET /health` (liveness `200`), `GET /ready` (`200` when `READY`, `503` when `STARTING`/`FAILED`), and synchronous `POST /chat` (`{"query": "..."}` trimmed, 1–1,000 chars, extra fields rejected with `422`).
+   - Isolated `API_BEARER_TOKEN` authentication (`secrets.compare_digest()`, fail-closed `401` with `WWW-Authenticate: Bearer`), filtered public `ChatResponse` (`query`, `answer`, `status`, `sources` with `category`, `rank`, `similarity` only), and sanitized error mapping (`422`/`401`/`503`/`502`/`500`).
+   - Added thread-safe double-checked locking to `BGEM3EmbeddingProvider._ensure_model_loaded()` ([bge_m3.py](../src/disuruhsuruh_rag/embeddings/providers/bge_m3.py)) with concurrency and failure-recovery tests ([tests/test_embeddings.py](../tests/test_embeddings.py)).
 
-**Next Implementation Milestone:** Finalize API Contract v1 (schemas, query validation, error mapping, readiness lifecycle, timeout strategy) and complete targeted concurrency/readiness verification before implementing `src/disuruhsuruh_rag/api/`.
+2. **Milestone 1 — Packaging & Configuration Hygiene (Completed & Approved)**:
+   - Added `chromadb>=0.5.0` to runtime `dependencies` in [pyproject.toml](../pyproject.toml) and aligned `google-genai>=3.0.0` in [requirements.txt](../requirements.txt).
+   - Documented `API_BEARER_TOKEN` in [.env.example](../.env.example), clearly distinguished from provider API keys.
+   - Implemented `configure_api_logging()` in [api/lifespan.py](../src/disuruhsuruh_rag/api/lifespan.py) reading `Settings.log_level` without duplicate handlers and preserving root/`caplog` propagation, backed by regression tests in [tests/test_api.py](../tests/test_api.py).
+   - Updated [README.md](../README.md) (Section 11) with standalone REST API prerequisites, configuration, explicit indexing, single-worker Uvicorn startup, and HTTP verification examples.
+   - Verified full pytest suite: **253 passed, 2 skipped, 0 failed**.
+
+3. **Milestone 2 — Clean Environment Verification (Completed & Approved)**:
+   - Created a fresh external virtual environment using Python `3.13.5` and installed the package non-editably via `python -m pip install .`; verified `disuruhsuruh_rag` imported from `site-packages`.
+   - Verified active configured providers: Gemini embedding (`gemini-embedding-001`) and Groq LLM (`openai/gpt-oss-120b`), with real Gemini embedding and Groq completion requests succeeding.
+   - Verified existing ChromaDB collection read-only (`9` documents, expected Gemini embedding metadata).
+   - Passed live Uvicorn HTTP smoke tests: `GET /health` (`200`), `GET /ready` (`200`), `POST /chat` authentication (`401` missing/invalid, `200` valid), answerable query (`answered`), and out-of-domain query (`insufficient_context` fallback).
+   - Removed the temporary virtual environment and preserved `.env`, `.venv`, ChromaDB, and `data/knowledge_base/faq.json`.
 
 ---
 
 ## D. V3 and V4 (Planned / Tentative Future Directions)
 
-- **V3 — Integration and Deployment (Planned / Tentative)**: Integrate the V2 API with the DISURUHSURUH website or client applications (keeping business/transactional logic separate) and prepare deployment packaging and production operational configuration. No platform or integration mechanism is committed yet.
+- **V3 — Integration and Deployment (Next Planned Phase — Milestone 3 Deployment Preparation)**:
+  - **Selected Deployment Strategy (Under Investigation / Not Yet Implemented or Deployed)**: **Render Free**, native Python deployment, with build-time ChromaDB indexing under investigation and verification.
+  - Integrate the V2 API with the DISURUHSURUH website or client applications (keeping business/transactional logic separate) and finalize production operational configuration.
 - **V4 — Improvement and Optimization (Planned / Tentative)**: Potential future work on retrieval threshold calibration, knowledge-base management workflows, observability, and performance/reliability tuning based on operational feedback.
 
 ---
 
 ## E. Current Project State
 
-- **Current Major Version & Status**: **V1 (Completed)**; **V2 (Planned / Design Stage)**.
+- **Current Major Version & Status**: **V1 (Completed)**; **V2 (Completed — FastAPI v1, Milestone 1, and Milestone 2 Approved)**; **V3 (Next Planned Phase — Milestone 3 Deployment Preparation)**.
 - **Latest Verified Code Checkpoint & Git State**:
-  - **Latest verified code checkpoint**: `76e403cea5a83a04091a6f98891c1c58f1a0ddc8` (`76e403c` — `refactor: extract shared RAG service initialization`).
-  - **Documentation creation commit**: `53ecd5f8e679fced867ec11e26a47551ee83d2bc` (`53ecd5f` — `docs: add project roadmap and progress tracking`). This commit updates documentation only and does not supersede the latest verified code checkpoint.
-  - **Git synchronization after initial documentation push**: On branch `main`, local `HEAD` and `origin/main` were verified synchronized after the push of `53ecd5f`, with a clean working tree after that push.
+  - **Latest verified code checkpoint**: `836c72f036aabdc5ebde5152a9474c8ef2387998` (`836c72f` — `feat: add FastAPI v1 interface`), building on V1 checkpoint `76e403c` (`refactor: extract shared RAG service initialization`).
+  - **Historical documentation commits**: `53ecd5f` (`docs: add project roadmap and progress tracking`), `fdad5cb` (`docs: correct project progress git status`), and `c08daf4` (`docs: clarify historical git state labels`).
 - **Current Implemented Capabilities**:
   - End-to-end CLI-based RAG chatbot (`disuruhsuruh-rag` / `python -m disuruhsuruh_rag.cli`) with explicit `--index` / `--force-reindex`, one-shot, and interactive modes.
+  - Standalone FastAPI v1 REST API (`disuruhsuruh_rag.api.main:app`) with `/health`, `/ready`, and Bearer-protected `/chat`, sanitized error mapping, filtered public responses, `LOG_LEVEL`-configured logging, and single-process lifespan initialization without auto-indexing.
   - Shared, CLI-independent service initialization (`disuruhsuruh_rag.service`) and CWD-independent `Settings`.
-  - Multi-provider embedding and LLM support with grounded `STATUS` protocol and insufficient-context fallback.
+  - Multi-provider embedding and LLM support (including thread-safe BGE-M3 lazy initialization) with grounded `STATUS` protocol and insufficient-context fallback.
   - Offline retrieval and controlled LLM evaluation framework.
 - **Latest Verified Test Results & Scope**:
-  - Executed on 2026-12-02 via `.venv\Scripts\python.exe -m pytest tests/test_service.py tests/test_config.py tests/test_cli.py tests/test_rag.py -v`: **61 passed, 0 failed, 0 skipped** (in 4.43s) using mocked/local dependencies without external provider calls.
-  - Other test modules in `tests/` (`test_retrieval.py`, `test_vector_store.py`, `test_indexing.py`, `test_knowledge_base.py`, `test_document_processing.py`, `test_embeddings.py`, `test_llm.py`, `test_evaluation.py`, `test_llm_evaluation.py`) were not executed in this verification run.
+  - Full pytest suite: **253 passed, 2 skipped, 0 failed** (the 2 skipped tests are optional live Gemini embedding/LLM integration tests).
+  - Clean-environment verification (Milestone 2): non-editable `pip install .` into a fresh Python `3.13.5` venv succeeded, and live Uvicorn HTTP smoke tests passed against Gemini embeddings, Groq LLM, and the existing 9-document ChromaDB collection.
 - **Known Limitations & Technical Debt**:
-  - No FastAPI package (`src/disuruhsuruh_rag/api/`), HTTP endpoints, or API tests exist.
-  - [README.md](../README.md) directory tree is slightly out of date relative to `76e403c` (omits `service/`, `evaluation/`, and `test_service.py`).
-  - `BGEM3EmbeddingProvider._ensure_model_loaded()` lazily mutates `self._model` without a thread lock.
-  - `RAGError` and `LLMError` mask known key prefixes via `sanitize_sensitive_text()` but still wrap underlying `str(e)` messages; strict HTTP error sanitization is required in V2.
-  - `RAGResponse` exposes internal metadata (`retrieval_metadata`, `SourceReference.metadata`, `llm_provider`, `llm_model`, `llm_tokens`) that must be filtered before public API exposure.
+  - `data/knowledge_base/faq.json` currently contains 9 experimental FAQs not yet approved by the UMKM owner.
+  - [README.md](../README.md) directory tree (Section 2) omits newer `service/`, `evaluation/`, and `api/` packages.
+  - Thread-safety of `chromadb.PersistentClient` and third-party SDK clients under high concurrent load has not been stress-tested.
 - **Important Unresolved Questions**:
-  - Exact field-level schema for the filtered public `POST /chat` response.
-  - Thread-safety behavior of `chromadb.PersistentClient` and provider SDK clients under concurrent FastAPI requests in a single Uvicorn worker.
+  - Verification of Render Free native Python deployment with build-time ChromaDB indexing (Milestone 3).
   - Empirical calibration of `retrieval_similarity_threshold` (currently `None` by default).
-- **Immediate Next Development Milestone**: **Finalize API Contract v1 and complete targeted implementation-readiness verification before starting the FastAPI implementation.** This preparation should finalize or verify:
-  - Public request and response schemas, including the exact filtered response fields (pending final schema decision).
-  - Query validation rules and maximum length (pending final limit decision).
-  - HTTP error mapping and sanitized public error messages (pending final error catalog/mapping).
-  - Readiness behavior during initialization and after initialization failure.
-  - Timeout and slow-provider handling strategy (pending timeout policy).
-  - Targeted concurrency risks involving shared provider/model state and clients (e.g., `BGEM3EmbeddingProvider` lazy loading and `chromadb.PersistentClient` / SDK client thread-safety).
+- **Immediate Next Development Milestone**: **Milestone 3 — Deployment Preparation**: investigate and verify Render Free native Python deployment with build-time ChromaDB indexing (not yet implemented or deployed), and prepare UMKM-approved FAQ content.
 
 ### Documentation Status
-- [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) were created and reviewed.
-- Both files were included in commit `53ecd5f` (`docs: add project roadmap and progress tracking`).
-- Commit `53ecd5f` was successfully pushed to `origin/main`, and local and remote `main` branches were verified synchronized after the push.
-- Purpose: `PROJECT_ROADMAP.md` defines forward-looking development direction; `PROJECT_PROGRESS.md` records historical progress and the verified current technical state.
+- [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) track the project's major-version roadmap and verified development state.
+- `PROJECT_PROGRESS.md` is updated alongside Milestone 1 and Milestone 2 completion.

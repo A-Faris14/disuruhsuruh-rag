@@ -486,6 +486,86 @@ python -m disuruhsuruh_rag.cli "Berapa tarif layanan bersih rumah?" --show-sourc
 - **Recoverable Interactive Errors**: If an individual question fails (e.g. network timeout or API rate limit), the error is explained in Indonesian and the session remains open for subsequent queries.
 - **Graceful Termination**: `Ctrl+C` and `Ctrl+D` (`EOF`) exit cleanly with an exit code of 0.
 
+---
+
+## 11. Standalone REST API (FastAPI v1)
+
+The project includes a standalone FastAPI v1 wrapper (`disuruhsuruh_rag.api.main:app`) around the shared RAG service layer (`disuruhsuruh_rag.service`).
+
+### A. Prerequisites
+- **Python**: `>=3.10` (declared in `pyproject.toml`).
+- **Create and activate a virtual environment**:
+  ```powershell
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  ```
+- **Install the package** from its declared metadata:
+  ```powershell
+  pip install .
+  ```
+  - Development/test tools (`pytest`, `httpx`):
+    ```powershell
+    pip install ".[dev]"
+    ```
+  - Optional local CPU embeddings (`bge_m3` via `sentence-transformers` and `torch`):
+    ```powershell
+    pip install ".[local-embeddings]"
+    ```
+
+### B. Environment Configuration
+Create a local `.env` from `.env.example` (never commit `.env`):
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure the required variables in `.env` (or process environment):
+- **Provider selection & credentials**: `EMBEDDING_PROVIDER` (`gemini`, `openai`, or `bge_m3`), `LLM_PROVIDER` (`gemini`, `groq`, or `openai`), and the corresponding provider key (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`).
+- **API Bearer authentication**: `API_BEARER_TOKEN` — must be a strong random secret used only for HTTP API authentication (`POST /chat`), completely separate from CLI settings and provider API keys. If missing or empty, `/ready` reports `not_ready` (`503`) and `/chat` fails closed (`401`).
+- **Storage & data paths**: `CHROMA_PERSIST_DIRECTORY` (default `./data/chromadb`) and `KNOWLEDGE_BASE_PATH` (default `./data/knowledge_base/faq.json`).
+- **Logging**: `LOG_LEVEL` (default `INFO`, e.g., `DEBUG`, `INFO`, `WARNING`).
+
+### C. Knowledge Base Preparation
+Knowledge-base preparation, indexing, and API serving are strictly separated:
+1. **Prepare the FAQ file** at `KNOWLEDGE_BASE_PATH`.
+   > **Note:** The current `data/knowledge_base/faq.json` contains **9 experimental temporary FAQs** that have **not** been approved by the UMKM owner for production use.
+2. **Run explicit indexing** before starting the API (API startup checks the collection with `check_collection=True` and **never** performs automatic indexing):
+   ```powershell
+   python -m disuruhsuruh_rag.cli --index
+   ```
+   To safely rebuild an existing collection:
+   ```powershell
+   python -m disuruhsuruh_rag.cli --force-reindex
+   ```
+3. Ensure the persisted `CHROMA_PERSIST_DIRECTORY` is preserved and accessible to the API process so `/ready` can report `ready` (`200`).
+
+### D. API Startup
+Start the API using a single Uvicorn worker (MVP baseline):
+```powershell
+uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port 8000 --workers 1
+```
+- **Working-directory assumption**: If the package is installed non-editably (`pip install .`) into `site-packages`, `get_project_root()` falls back to the current working directory (`Path.cwd()`). Run Uvicorn from the repository/app root containing `.env` and `data/`, or supply environment variables and absolute `CHROMA_PERSIST_DIRECTORY` / `KNOWLEDGE_BASE_PATH` paths explicitly.
+- If pipeline initialization or `API_BEARER_TOKEN` validation fails at startup, the HTTP server stays alive so `GET /health` continues returning `200`, while `GET /ready` and `POST /chat` report unavailability (`503` / `401`).
+
+### E. API Verification
+1. **Liveness (`GET /health`)** — returns HTTP `200` `{"status": "ok"}` while the process is alive:
+   ```bash
+   curl -s http://127.0.0.1:8000/health
+   ```
+2. **Readiness (`GET /ready`)** — returns HTTP `200` `{"status": "ready"}` when initialized, or HTTP `503` `{"status": "not_ready"}` during startup or after initialization failure:
+   ```bash
+   curl -s http://127.0.0.1:8000/ready
+   ```
+3. **Chat (`POST /chat`)** — requires `Authorization: Bearer <API_BEARER_TOKEN>`, accepts `{"query": "..."}` only (trimmed, 1–1,000 characters, extra fields rejected with `422`), and returns `{"query", "answer", "status", "sources"}` where each source exposes only `category`, `rank`, and `similarity`:
+   ```bash
+   curl -s -X POST http://127.0.0.1:8000/chat \
+     -H "Authorization: Bearer your_api_bearer_token_here" \
+     -H "Content-Type: application/json" \
+     -d '{"query": "Apa saja layanan yang tersedia di DISURUHSURUH?"}'
+   ```
+   - Missing/invalid Bearer token returns HTTP `401` with `WWW-Authenticate: Bearer`.
+   - Uninitialized/failed pipeline returns HTTP `503`.
+   - Upstream provider failures return sanitized HTTP `502`; unexpected internal errors return sanitized HTTP `500`.
+
 
 
 
