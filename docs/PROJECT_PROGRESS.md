@@ -101,16 +101,19 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
 
 ## D. V3 and V4 (Planned / Tentative Future Directions)
 
-- **V3 — Integration and Deployment (Next Planned Phase — Milestone 3 Deployment Preparation)**:
-  - **Selected Deployment Strategy (Under Investigation / Not Yet Implemented or Deployed)**: **Render Free**, native Python deployment, with build-time ChromaDB indexing under investigation and verification.
-  - Integrate the V2 API with the DISURUHSURUH website or client applications (keeping business/transactional logic separate) and finalize production operational configuration.
+- **V3 — Integration and Deployment (In Progress — Demo / ASAH Testing Preparation)**:
+  - **Selected Deployment Strategy**: **Render Free** native Python Web Service (`disuruhsuruh-rag-api`) for demo/testing only (not always-on production), using build-time ChromaDB indexing.
+  - **Milestone 3.1 (Deployment Configuration Prepared)**: Added [.python-version](../.python-version) (`3.13.5`), [render.yaml](../render.yaml) (native Python Blueprint with `pip install . && disuruhsuruh-rag --index`, single-worker Uvicorn start command, `/ready` health check, non-secret env vars, and `sync: false` secrets), and Render Free deployment instructions in [README.md](../README.md) (Section 12).
+  - **Milestone 3.2 (Not Yet Started)**: Render service creation and deployment execution have not started.
+  - **Milestone 3.3 (Not Yet Started)**: Post-deployment validation—including verifying build-time ChromaDB persistence across Render Free restarts and spin-downs—has not started.
+  - Integrate the V2 API with the DISURUHSURUH website or client applications (keeping business/transactional logic separate) after deployment validation.
 - **V4 — Improvement and Optimization (Planned / Tentative)**: Potential future work on retrieval threshold calibration, knowledge-base management workflows, observability, and performance/reliability tuning based on operational feedback.
 
 ---
 
 ## E. Current Project State
 
-- **Current Major Version & Status**: **V1 (Completed)**; **V2 (Completed — FastAPI v1, Milestone 1, and Milestone 2 Approved)**; **V3 (Next Planned Phase — Milestone 3 Deployment Preparation)**.
+- **Current Major Version & Status**: **V1 (Completed)**; **V2 (Completed — FastAPI v1, Milestone 1, and Milestone 2 Approved)**; **V3 (In Progress — Milestone 3.1 Configuration Prepared; Milestones 3.2 & 3.3 Not Started)**.
 - **Latest Verified Code Checkpoint & Git State**:
   - **Latest verified code checkpoint**: `00883bf0a327c2fcdd9fc7d86a9ed6d34c7cec04` (`00883bf` — `chore: finalize packaging and clean environment verification`), building on the historical FastAPI v1 implementation checkpoint `836c72f` (`feat: add FastAPI v1 interface`) and V1 checkpoint `76e403c` (`refactor: extract shared RAG service initialization`).
   - **Historical documentation commits**: `53ecd5f` (`docs: add project roadmap and progress tracking`), `fdad5cb` (`docs: correct project progress git status`), and `c08daf4` (`docs: clarify historical git state labels`).
@@ -128,10 +131,10 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
   - [README.md](../README.md) directory tree (Section 2) omits newer `service/`, `evaluation/`, and `api/` packages.
   - Thread-safety of `chromadb.PersistentClient` and third-party SDK clients under high concurrent load has not been stress-tested.
 - **Important Unresolved Questions**:
-  - Verification of Render Free native Python deployment with build-time ChromaDB indexing (Milestone 3).
+  - Build-time ChromaDB persistence and availability across Render Free restarts and spin-downs remain unverified (pending Milestone 3.3).
   - Empirical calibration of `retrieval_similarity_threshold` (currently `None` by default).
-- **Immediate Next Development Milestone**: **Milestone 3 — Deployment Preparation**: investigate and verify Render Free native Python deployment with build-time ChromaDB indexing (not yet implemented or deployed), and prepare UMKM-approved FAQ content.
+- **Immediate Next Development Milestone**: **Milestone 3.2 — Render Deployment Execution** (create and deploy the Render Free service from `render.yaml` for demo/ASAH testing, followed by Milestone 3.3 post-deployment and spin-down persistence verification).
 
 ### Documentation Status
 - [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) track the project's major-version roadmap and verified development state.
-- `PROJECT_PROGRESS.md` is updated alongside Milestone 1 and Milestone 2 completion.
+- `PROJECT_PROGRESS.md` reflects Milestone 3.1 deployment configuration preparation; V3 deployment remains incomplete pending Milestones 3.2 and 3.3.
