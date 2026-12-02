@@ -107,8 +107,8 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
 - **Current Major Version & Status**: **V1 (Completed)**; **V2 (Planned / Design Stage)**.
 - **Latest Verified Code Checkpoint & Git State**:
   - **Latest verified code checkpoint**: `76e403cea5a83a04091a6f98891c1c58f1a0ddc8` (`76e403c` — `refactor: extract shared RAG service initialization`).
-  - **Latest repository commit**: `53ecd5f8e679fced867ec11e26a47551ee83d2bc` (`53ecd5f` — `docs: add project roadmap and progress tracking`). This commit updates documentation only and does not supersede the latest verified code checkpoint.
-  - **Current Git synchronization**: On branch `main`, local `HEAD` and `origin/main` were verified synchronized after the push of `53ecd5f`, with a clean working tree after that push.
+  - **Documentation creation commit**: `53ecd5f8e679fced867ec11e26a47551ee83d2bc` (`53ecd5f` — `docs: add project roadmap and progress tracking`). This commit updates documentation only and does not supersede the latest verified code checkpoint.
+  - **Git synchronization after initial documentation push**: On branch `main`, local `HEAD` and `origin/main` were verified synchronized after the push of `53ecd5f`, with a clean working tree after that push.
 - **Current Implemented Capabilities**:
   - End-to-end CLI-based RAG chatbot (`disuruhsuruh-rag` / `python -m disuruhsuruh_rag.cli`) with explicit `--index` / `--force-reindex`, one-shot, and interactive modes.
   - Shared, CLI-independent service initialization (`disuruhsuruh_rag.service`) and CWD-independent `Settings`.
