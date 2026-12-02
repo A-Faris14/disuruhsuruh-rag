@@ -13,7 +13,7 @@ For project overview and CLI usage, see [README.md](../README.md). For forward-l
 - **Architectural Principles**:
   - **Strict Grounding**: Answers must be grounded in retrieved FAQ documents; unverified policies, pricing, or hours must not be hallucinated.
   - **Explicit Indexing**: Knowledge-base indexing is an explicit operation and must never be triggered automatically during application startup.
-  - **Interface Decoupling**: Core RAG orchestration and shared service initialization are decoupled from delivery interfaces (CLI today, FastAPI planned for V2).
+  - **Interface Decoupling**: Core RAG orchestration and shared service initialization remain decoupled from delivery interfaces (both the CLI and the FastAPI REST API are implemented as separate delivery interfaces).
 - **Scope Boundaries**: The RAG chatbot handles FAQ-grounded informational Q&A and insufficient-context escalation only. Website UI, order management, and transactional business logic remain separate.
 
 ---
@@ -112,7 +112,7 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
 
 - **Current Major Version & Status**: **V1 (Completed)**; **V2 (Completed — FastAPI v1, Milestone 1, and Milestone 2 Approved)**; **V3 (Next Planned Phase — Milestone 3 Deployment Preparation)**.
 - **Latest Verified Code Checkpoint & Git State**:
-  - **Latest verified code checkpoint**: `836c72f036aabdc5ebde5152a9474c8ef2387998` (`836c72f` — `feat: add FastAPI v1 interface`), building on V1 checkpoint `76e403c` (`refactor: extract shared RAG service initialization`).
+  - **Latest verified code checkpoint**: `00883bf0a327c2fcdd9fc7d86a9ed6d34c7cec04` (`00883bf` — `chore: finalize packaging and clean environment verification`), building on the historical FastAPI v1 implementation checkpoint `836c72f` (`feat: add FastAPI v1 interface`) and V1 checkpoint `76e403c` (`refactor: extract shared RAG service initialization`).
   - **Historical documentation commits**: `53ecd5f` (`docs: add project roadmap and progress tracking`), `fdad5cb` (`docs: correct project progress git status`), and `c08daf4` (`docs: clarify historical git state labels`).
 - **Current Implemented Capabilities**:
   - End-to-end CLI-based RAG chatbot (`disuruhsuruh-rag` / `python -m disuruhsuruh_rag.cli`) with explicit `--index` / `--force-reindex`, one-shot, and interactive modes.
