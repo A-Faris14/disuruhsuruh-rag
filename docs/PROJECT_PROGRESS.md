@@ -106,10 +106,9 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
 
 - **Current Major Version & Status**: **V1 (Completed)**; **V2 (Planned / Design Stage)**.
 - **Latest Verified Code Checkpoint & Git State**:
-  - Latest verified code checkpoint: branch `main` at `76e403cea5a83a04091a6f98891c1c58f1a0ddc8` (`76e403c` — `refactor: extract shared RAG service initialization`).
-  - The tracked working tree was clean before the documentation files were created.
-  - [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) are newly created documentation files and are currently untracked (`?? docs/`) until committed; they are not included in `76e403c`.
-  - Local `main` is aligned with the local `origin/main` reference, but remote freshness has not been verified because no `git fetch` was performed.
+  - **Latest verified code checkpoint**: `76e403cea5a83a04091a6f98891c1c58f1a0ddc8` (`76e403c` — `refactor: extract shared RAG service initialization`).
+  - **Latest repository commit**: `53ecd5f8e679fced867ec11e26a47551ee83d2bc` (`53ecd5f` — `docs: add project roadmap and progress tracking`). This commit updates documentation only and does not supersede the latest verified code checkpoint.
+  - **Current Git synchronization**: On branch `main`, local `HEAD` and `origin/main` were verified synchronized after the push of `53ecd5f`, with a clean working tree after that push.
 - **Current Implemented Capabilities**:
   - End-to-end CLI-based RAG chatbot (`disuruhsuruh-rag` / `python -m disuruhsuruh_rag.cli`) with explicit `--index` / `--force-reindex`, one-shot, and interactive modes.
   - Shared, CLI-independent service initialization (`disuruhsuruh_rag.service`) and CWD-independent `Settings`.
@@ -137,7 +136,7 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
   - Targeted concurrency risks involving shared provider/model state and clients (e.g., `BGEM3EmbeddingProvider` lazy loading and `chromadb.PersistentClient` / SDK client thread-safety).
 
 ### Documentation Status
-- [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) have been created.
-- Both documents have undergone initial review and targeted revisions.
-- Neither file is committed yet (currently untracked in `?? docs/`).
+- [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) were created and reviewed.
+- Both files were included in commit `53ecd5f` (`docs: add project roadmap and progress tracking`).
+- Commit `53ecd5f` was successfully pushed to `origin/main`, and local and remote `main` branches were verified synchronized after the push.
 - Purpose: `PROJECT_ROADMAP.md` defines forward-looking development direction; `PROJECT_PROGRESS.md` records historical progress and the verified current technical state.
