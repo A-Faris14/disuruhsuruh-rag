@@ -381,6 +381,68 @@ def test_bge_m3_missing_dependencies_raises_configuration_error():
         assert "Optional local embedding dependencies are not installed" in str(excinfo.value)
 
 
+def test_bge_m3_concurrent_lazy_initialization_loads_once():
+    """Verify simultaneous _ensure_model_loaded calls instantiate SentenceTransformer only once."""
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    import time
+    import types
+
+    provider = BGEM3EmbeddingProvider()
+    created_instances = []
+    start_barrier = threading.Barrier(6)
+
+    def fake_sentence_transformer(model_name: str, device: str):
+        time.sleep(0.05)
+        instance = MagicMock()
+        created_instances.append(instance)
+        return instance
+
+    fake_module = types.ModuleType("sentence_transformers")
+    fake_module.SentenceTransformer = fake_sentence_transformer
+
+    def worker():
+        start_barrier.wait()
+        return provider._ensure_model_loaded()
+
+    with patch.dict("sys.modules", {"sentence_transformers": fake_module}):
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(lambda _: worker(), range(6)))
+
+    assert len(created_instances) == 1
+    assert all(res is created_instances[0] for res in results)
+
+
+def test_bge_m3_failed_model_initialization_releases_lock_and_allows_retry():
+    """Verify failed _ensure_model_loaded leaves _model=None, releases lock, and allows retry."""
+    import types
+
+    provider = BGEM3EmbeddingProvider()
+    mock_model = MagicMock()
+    calls = {"count": 0}
+
+    def flaky_sentence_transformer(model_name: str, device: str):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            raise RuntimeError("simulated load failure")
+        return mock_model
+
+    fake_module = types.ModuleType("sentence_transformers")
+    fake_module.SentenceTransformer = flaky_sentence_transformer
+
+    with patch.dict("sys.modules", {"sentence_transformers": fake_module}):
+        with pytest.raises(EmbeddingProviderError, match="Failed to load local BGE-M3 model"):
+            provider._ensure_model_loaded()
+
+        assert provider._model is None
+        assert not provider._model_lock.locked()
+
+        loaded = provider._ensure_model_loaded()
+        assert loaded is mock_model
+        assert provider._model is mock_model
+        assert calls["count"] == 2
+
+
 # ---------------------------------------------------------------------------
 # Optional Manual Live Integration Tests (Skipped by default in pytest)
 # ---------------------------------------------------------------------------

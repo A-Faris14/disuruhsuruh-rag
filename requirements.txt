@@ -15,9 +15,13 @@ google-genai>=0.1.1
 openai>=1.30.0
 groq>=0.9.0
 
+# Web API Framework & ASGI Server
+fastapi>=0.115.0
+uvicorn>=0.30.0
 
 # Testing & Development Tooling
 pytest>=8.2.0
+httpx>=0.27.0
 
 # Optional Local Embedding Stack (BGE-M3 on CPU):
 # Install via: pip install sentence-transformers torch

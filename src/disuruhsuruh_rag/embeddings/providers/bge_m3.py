@@ -1,6 +1,7 @@
 """BGE-M3 local embedding provider using SentenceTransformers."""
 
 import logging
+import threading
 from typing import List, Optional
 from disuruhsuruh_rag.embeddings.base import AbstractEmbeddingProvider
 from disuruhsuruh_rag.embeddings.models import (
@@ -28,33 +29,38 @@ class BGEM3EmbeddingProvider(AbstractEmbeddingProvider):
         )
         self._device = device
         self._model: Optional[object] = None  # Lazily loaded
+        self._model_lock = threading.Lock()
 
     def _ensure_model_loaded(self) -> object:
-        """Lazily load SentenceTransformer model on first call."""
+        """Lazily load SentenceTransformer model on first call in a thread-safe manner."""
         if self._model is not None:
             return self._model
 
-        try:
-            from sentence_transformers import SentenceTransformer
+        with self._model_lock:
+            if self._model is not None:
+                return self._model
 
-            logger.info(
-                f"Loading local BGE-M3 model '{self.model_name}' on device '{self._device}'..."
-            )
-            self._model = SentenceTransformer(
-                self.model_name,
-                device=self._device,
-            )
-            return self._model
-        except ImportError as e:
-            raise EmbeddingConfigurationError(
-                "Optional local embedding dependencies are not installed. "
-                "Install them via: pip install sentence-transformers torch "
-                "or pip install \".[local-embeddings]\""
-            ) from e
-        except Exception as e:
-            raise EmbeddingProviderError(
-                f"Failed to load local BGE-M3 model '{self.model_name}': {e}"
-            ) from e
+            try:
+                from sentence_transformers import SentenceTransformer
+
+                logger.info(
+                    f"Loading local BGE-M3 model '{self.model_name}' on device '{self._device}'..."
+                )
+                self._model = SentenceTransformer(
+                    self.model_name,
+                    device=self._device,
+                )
+                return self._model
+            except ImportError as e:
+                raise EmbeddingConfigurationError(
+                    "Optional local embedding dependencies are not installed. "
+                    "Install them via: pip install sentence-transformers torch "
+                    "or pip install \".[local-embeddings]\""
+                ) from e
+            except Exception as e:
+                raise EmbeddingProviderError(
+                    f"Failed to load local BGE-M3 model '{self.model_name}': {e}"
+                ) from e
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         cleaned_texts = self.validate_input_texts(texts)
