@@ -584,38 +584,47 @@ The application supports both local ChromaDB and remote Qdrant via `VECTOR_STORE
 
 ## 12. Render Free Deployment (Demo / ASAH Testing)
 
-The repository includes a Render Blueprint ([render.yaml](./render.yaml)) and Python version pin ([.python-version](./.python-version)) for deploying the standalone API as a **Render Free** native Python Web Service (`disuruhsuruh-rag-api`).
+The repository includes a Render Blueprint ([render.yaml](./render.yaml)) and Python version pin ([.python-version](./.python-version)) for deploying the standalone FastAPI service (`disuruhsuruh-rag-api`) on **Render Free** backed by **Qdrant Cloud** as the remote vector store.
 
-> **Scope & Status:** This configuration is intended for **demo and ASAH testing only**, not always-on production. The application has **not** yet been deployed to Render, and build-time ChromaDB persistence across Render service restarts/spin-downs remains to be verified in Milestone 3.3.
+> **Scope & Status:** This configuration is intended for **demo and ASAH testing only**, not always-on production. The application has **not** yet been deployed to Render.
 
 ### Blueprint Configuration Summary
-- **Python Version Pin**: `.python-version` pins `3.13.5` (matching clean-environment verification).
-- **Build Command**: `pip install . && disuruhsuruh-rag --index` — installs the package from `pyproject.toml` and builds the ChromaDB index under `./data/chromadb` during the build step using `GEMINI_API_KEY`. (API startup itself never triggers indexing.)
+- **Python Version Pin**: `.python-version` pins `3.13.5`.
+- **Build Command**: `pip install .` — installs the Python package and its runtime dependencies only. Knowledge-base indexing is **not** run during build or application startup; Qdrant Cloud must already contain the indexed collection.
 - **Start Command**: `uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port $PORT --workers 1` — runs a single Uvicorn worker bound to Render's `$PORT`.
-- **Health Check Path**: `/ready` — returns HTTP `200` (`{"status": "ready"}`) only when `API_BEARER_TOKEN` is configured and `RAGPipeline` initialization (`check_collection=True`) succeeds; returns HTTP `503` otherwise.
+- **Health Check Path**: `/ready` — returns HTTP `200` (`{"status": "ready"}`) only when `API_BEARER_TOKEN` is configured, Qdrant Cloud is reachable, and the target collection passes validation (`check_collection=True`); returns HTTP `503` otherwise.
 
 ### Environment Variables & Secrets
 - **Non-secret variables** (defined in `render.yaml`):
   - `ENVIRONMENT=production`
   - `LOG_LEVEL=INFO`
+  - `VECTOR_STORE_PROVIDER=qdrant`
   - `EMBEDDING_PROVIDER=gemini`
   - `LLM_PROVIDER=groq`
-  - `CHROMA_PERSIST_DIRECTORY=./data/chromadb`
-  - `KNOWLEDGE_BASE_PATH=./data/knowledge_base/faq.json`
-- **Required secrets** (declared with `sync: false` in `render.yaml`; must be entered in the Render Dashboard during Blueprint setup and never committed to Git):
+- **Required secrets** (declared with `sync: false` in `render.yaml`; must be entered manually in the Render Dashboard and never committed to Git):
+  - `QDRANT_URL`
+  - `QDRANT_API_KEY`
   - `API_BEARER_TOKEN`
   - `GEMINI_API_KEY`
   - `GROQ_API_KEY`
 
-Generate a strong random `API_BEARER_TOKEN` locally before Blueprint setup:
+Generate a strong random `API_BEARER_TOKEN` locally before deployment:
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-### Render Free Limitations & Persistence Note
-- **Idle spin-down**: Render Free web services spin down after 15 minutes without inbound traffic; cold wake-up can take ~1 minute.
-- **Ephemeral filesystem**: Render Free has no persistent disk. Any runtime filesystem writes are lost on restart, redeploy, or spin-down.
-- **Build-time ChromaDB indexing**: Indexing during the build (`disuruhsuruh-rag --index`) is the current strategy under investigation so the `./data/chromadb` directory is included in the build artifact. Its availability and behavior after service restart/spin-down must still be verified after deployment (Milestone 3.3).
+### Deployment Sequence
+1. Ensure the Milestone 1 Qdrant implementation and updated `render.yaml` are committed and pushed to the `main` branch on GitHub.
+2. Create a Render Web Service (or Blueprint) from the GitHub repository and select the `main` branch.
+3. Confirm the Blueprint non-secret environment variables (`VECTOR_STORE_PROVIDER=qdrant`, `EMBEDDING_PROVIDER=gemini`, `LLM_PROVIDER=groq`, `ENVIRONMENT=production`, `LOG_LEVEL=INFO`).
+4. Enter the five secret values (`QDRANT_URL`, `QDRANT_API_KEY`, `API_BEARER_TOKEN`, `GEMINI_API_KEY`, `GROQ_API_KEY`) manually in the Render Dashboard.
+5. Deploy the service (Qdrant Cloud already holds the indexed knowledge base; deployment does not automatically re-index it, and neither local ChromaDB nor local FAQ JSON files are required at runtime).
+6. Wait for `GET /ready` to return HTTP `200`.
+7. Verify `/health`, `/ready`, and authenticated `/chat`.
+
+### Render Free Limitations
+- **Idle spin-down & cold start**: Render Free web services spin down after periods of inactivity, so requests after idle spin-down experience a cold-start delay before the service responds.
+- **Ephemeral filesystem**: Render Free has no persistent disk; vector data remains persistent remotely in Qdrant Cloud rather than on the Render container filesystem.
 
 ### Testing a Deployed Service
 Once deployed, replace `<RENDER_URL>` and `<YOUR_API_BEARER_TOKEN>` with your service URL and configured token:

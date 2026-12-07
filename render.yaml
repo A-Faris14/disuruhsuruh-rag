@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     branch: main
-    buildCommand: pip install . && disuruhsuruh-rag --index
+    buildCommand: pip install .
     startCommand: uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port $PORT --workers 1
     healthCheckPath: /ready
     envVars:
@@ -12,14 +12,16 @@ services:
         value: production
       - key: LOG_LEVEL
         value: INFO
+      - key: VECTOR_STORE_PROVIDER
+        value: qdrant
       - key: EMBEDDING_PROVIDER
         value: gemini
       - key: LLM_PROVIDER
         value: groq
-      - key: CHROMA_PERSIST_DIRECTORY
-        value: ./data/chromadb
-      - key: KNOWLEDGE_BASE_PATH
-        value: ./data/knowledge_base/faq.json
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
       - key: API_BEARER_TOKEN
         sync: false
       - key: GEMINI_API_KEY
