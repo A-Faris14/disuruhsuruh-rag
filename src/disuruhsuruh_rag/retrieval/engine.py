@@ -20,25 +20,22 @@ from disuruhsuruh_rag.retrieval.models import (
     RetrievalResponse,
     RetrievedDocument,
 )
-from disuruhsuruh_rag.vector_store.chroma import ChromaVectorStore
-from disuruhsuruh_rag.vector_store.collection import (
-    COSINE_DISTANCE_METRIC,
-    generate_collection_name,
-    validate_collection_compatibility,
-)
+from disuruhsuruh_rag.vector_store.base import BaseVectorStore
+from disuruhsuruh_rag.vector_store.collection import generate_collection_name
+from disuruhsuruh_rag.vector_store.factory import create_vector_store
 from disuruhsuruh_rag.vector_store.models import VectorStoreError
 
 logger = logging.getLogger(__name__)
 
 
 class RetrievalEngine:
-    """Retrieves the most relevant FAQ documents from ChromaDB via semantic similarity."""
+    """Retrieves the most relevant FAQ documents from the configured vector store via semantic similarity."""
 
     def __init__(
         self,
         settings: Optional[Settings] = None,
         embedding_provider: Optional[BaseEmbeddingProvider] = None,
-        vector_store: Optional[ChromaVectorStore] = None,
+        vector_store: Optional[BaseVectorStore] = None,
     ):
         self._settings = settings or get_settings()
 
@@ -48,9 +45,9 @@ class RetrievalEngine:
             raise RetrievalError(f"Failed to initialize embedding provider: {e}") from e
 
         try:
-            self._store = vector_store or ChromaVectorStore(settings=self._settings)
+            self._store = vector_store or create_vector_store(self._settings)
         except Exception as e:
-            raise RetrievalError(f"Failed to initialize ChromaVectorStore: {e}") from e
+            raise RetrievalError(f"Failed to initialize vector store: {e}") from e
 
     @property
     def provider(self) -> BaseEmbeddingProvider:
@@ -58,8 +55,8 @@ class RetrievalEngine:
         return self._provider
 
     @property
-    def vector_store(self) -> ChromaVectorStore:
-        """The underlying ChromaVectorStore."""
+    def vector_store(self) -> BaseVectorStore:
+        """The underlying vector store backend."""
         return self._store
 
     def retrieve(
@@ -107,36 +104,34 @@ class RetrievalEngine:
 
         # 4. Check collection existence without silently creating an empty one
         try:
-            existing_names = [c.name for c in self._store.client.list_collections()]
+            exists = self._store.collection_exists(target_collection_name)
         except Exception as e:
-            raise RetrievalError(f"Failed to inspect ChromaDB collections: {e}") from e
+            raise RetrievalError(f"Failed to inspect vector store collections: {e}") from e
 
-        if target_collection_name not in existing_names:
+        if not exists:
             raise CollectionNotFoundError(
-                f"Collection '{target_collection_name}' not found in ChromaDB. "
+                f"Collection '{target_collection_name}' not found in vector store. "
                 "Ensure the knowledge base has been indexed for this embedding configuration."
             )
 
-        try:
-            collection = self._store.client.get_collection(name=target_collection_name)
-        except Exception as e:
-            raise RetrievalError(f"Failed to access collection '{target_collection_name}': {e}") from e
-
         # Validate collection compatibility (metric and dimension metadata)
-        validate_collection_compatibility(
-            collection=collection,
-            expected_dimensions=self._provider.dimensions,
-            expected_metric=COSINE_DISTANCE_METRIC,
+        self._store.validate_collection(
+            collection_name=target_collection_name,
+            embedding_provider=self._provider,
         )
 
         # 5. Check if collection is empty
-        total_records = collection.count()
+        try:
+            total_records = self._store.get_collection_count(target_collection_name)
+        except Exception as e:
+            raise RetrievalError(f"Failed to inspect collection '{target_collection_name}': {e}") from e
+
         if total_records == 0:
             raise EmptyCollectionError(
                 f"Collection '{target_collection_name}' exists but contains zero documents."
             )
 
-        # Clamp query limit to available records in ChromaDB
+        # Clamp query limit to available records in vector store
         n_results = min(resolved_top_k, total_records)
 
         # 6. Generate query embedding
@@ -154,54 +149,28 @@ class RetrievalEngine:
                 f"got {len(query_vector)}."
             )
 
-        # 8. Query ChromaDB using explicit query embeddings
+        # 8. Query vector store using explicit query embeddings
         try:
-            raw_results = collection.query(
-                query_embeddings=[query_vector],
-                n_results=n_results,
-                include=["documents", "metadatas", "distances"],
+            matches = self._store.query_similar(
+                collection_name=target_collection_name,
+                query_embedding=query_vector,
+                top_k=n_results,
             )
         except Exception as e:
-            raise RetrievalError(f"ChromaDB search query failed: {e}") from e
+            raise RetrievalError(f"Vector store search query failed: {e}") from e
 
-        # 9. Parse and structure retrieved documents
-        retrieved_docs: List[RetrievedDocument] = []
-
-        ids_list = raw_results.get("ids", [[]])[0]
-        docs_list = raw_results.get("documents", [[]])[0]
-        metas_list = raw_results.get("metadatas", [[]])[0]
-        dists_list = raw_results.get("distances", [[]])[0]
-
-        for idx, (doc_id, text, meta, dist) in enumerate(
-            zip(ids_list, docs_list, metas_list, dists_list)
-        ):
-            # Safe cosine similarity conversion
-            dist_float = float(dist)
-            # ChromaDB cosine distance range: [0.0, 2.0]
-            # similarity = 1.0 - distance
-            similarity = round(1.0 - dist_float, 6)
-
-            # Clean metadata (remove internal placeholder tags if present)
-            cleaned_meta = {}
-            if isinstance(meta, dict):
-                cleaned_meta = {k: v for k, v in meta.items() if k != "_placeholder"}
-
-            retrieved_docs.append(
-                RetrievedDocument(
-                    id=doc_id,
-                    text=text,
-                    metadata=cleaned_meta,
-                    cosine_distance=round(dist_float, 6),
-                    similarity=similarity,
-                    rank=idx + 1,
-                )
+        # 9. Structure retrieved documents
+        retrieved_docs: List[RetrievedDocument] = [
+            RetrievedDocument(
+                id=match.id,
+                text=match.text,
+                metadata=dict(match.metadata),
+                cosine_distance=match.cosine_distance,
+                similarity=match.similarity,
+                rank=rank_idx + 1,
             )
-
-        # ChromaDB query returns nearest neighbors in ascending distance (descending similarity)
-        # Ensure strict sort by similarity descending / distance ascending
-        retrieved_docs.sort(key=lambda d: d.cosine_distance)
-        for rank_idx, doc in enumerate(retrieved_docs):
-            doc.rank = rank_idx + 1
+            for rank_idx, match in enumerate(matches)
+        ]
 
         elapsed = time.perf_counter() - start_time
 

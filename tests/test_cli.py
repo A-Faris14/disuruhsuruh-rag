@@ -314,13 +314,8 @@ def test_verify_knowledge_base_indexed_success():
     )
 
     mock_store = MagicMock()
-    mock_col_meta = MagicMock()
-    mock_col_meta.name = expected_col_name
-    mock_store.client.list_collections.return_value = [mock_col_meta]
-
-    mock_collection = MagicMock()
-    mock_collection.count.return_value = 9
-    mock_store.client.get_collection.return_value = mock_collection
+    mock_store.collection_exists.return_value = True
+    mock_store.get_collection_count.return_value = 9
 
     col_name = verify_knowledge_base_indexed(mock_store, mock_emb)
     assert col_name == expected_col_name
@@ -329,7 +324,7 @@ def test_verify_knowledge_base_indexed_success():
 def test_verify_knowledge_base_indexed_missing_collection():
     """Verify preflight check raises CollectionNotIndexedError when collection is absent."""
     mock_store = MagicMock()
-    mock_store.client.list_collections.return_value = []
+    mock_store.collection_exists.return_value = False
 
     mock_emb = MagicMock()
     mock_emb.provider_name = "gemini"
@@ -342,27 +337,14 @@ def test_verify_knowledge_base_indexed_missing_collection():
 
 def test_verify_knowledge_base_indexed_empty_collection():
     """Verify preflight check raises CollectionNotIndexedError when count is 0."""
-    from disuruhsuruh_rag.vector_store.collection import generate_collection_name
-
     mock_emb = MagicMock()
     mock_emb.provider_name = "gemini"
     mock_emb.model_name = "gemini-embedding-001"
     mock_emb.dimensions = 3072
 
-    expected_col_name = generate_collection_name(
-        provider_name=mock_emb.provider_name,
-        model_name=mock_emb.model_name,
-        dimensions=mock_emb.dimensions,
-    )
-
     mock_store = MagicMock()
-    mock_col_meta = MagicMock()
-    mock_col_meta.name = expected_col_name
-    mock_store.client.list_collections.return_value = [mock_col_meta]
-
-    mock_collection = MagicMock()
-    mock_collection.count.return_value = 0
-    mock_store.client.get_collection.return_value = mock_collection
+    mock_store.collection_exists.return_value = True
+    mock_store.get_collection_count.return_value = 0
 
     with pytest.raises(CollectionNotIndexedError, match="kosong"):
         verify_knowledge_base_indexed(mock_store, mock_emb)
@@ -371,7 +353,7 @@ def test_verify_knowledge_base_indexed_empty_collection():
 def test_cli_initialization_does_not_trigger_indexing():
     """Verify CLI initialization NEVER calls index_knowledge_base."""
     with patch("disuruhsuruh_rag.service.initialization.create_embedding_provider"), \
-         patch("disuruhsuruh_rag.service.initialization.ChromaVectorStore"), \
+         patch("disuruhsuruh_rag.service.initialization.create_vector_store"), \
          patch("disuruhsuruh_rag.service.initialization.verify_knowledge_base_indexed"), \
          patch("disuruhsuruh_rag.service.initialization.RetrievalEngine"), \
          patch("disuruhsuruh_rag.service.initialization.create_llm_provider"), \

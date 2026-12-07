@@ -32,8 +32,8 @@ from disuruhsuruh_rag.evaluation.metrics import (
 )
 from disuruhsuruh_rag.indexing.pipeline import index_knowledge_base
 from disuruhsuruh_rag.retrieval.engine import RetrievalEngine
-from disuruhsuruh_rag.vector_store.chroma import ChromaVectorStore
 from disuruhsuruh_rag.vector_store.collection import generate_collection_name
+from disuruhsuruh_rag.vector_store.factory import create_vector_store
 
 logger = logging.getLogger(__name__)
 
@@ -208,7 +208,7 @@ class RetrievalBenchmarkRunner:
 
         # Prepare vector store and index if needed
         try:
-            vector_store = ChromaVectorStore(settings=self.settings)
+            vector_store = create_vector_store(settings=self.settings)
             index_knowledge_base(
                 settings=self.settings,
                 embedding_provider=emb_provider,

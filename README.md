@@ -566,6 +566,20 @@ uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port 8000 --workers 1
    - Uninitialized/failed pipeline returns HTTP `503`.
    - Upstream provider failures return sanitized HTTP `502`; unexpected internal errors return sanitized HTTP `500`.
 
+### F. Vector Store Selection (ChromaDB & Qdrant)
+The application supports both local ChromaDB and remote Qdrant via `VECTOR_STORE_PROVIDER` (`create_vector_store`):
+- **Local development with ChromaDB (default)**:
+  - Set `VECTOR_STORE_PROVIDER=chroma` (default) and `CHROMA_PERSIST_DIRECTORY=./data/chromadb`.
+  - Index locally with `python -m disuruhsuruh_rag.cli --index`.
+- **Remote Qdrant / Qdrant Cloud**:
+  - Set `VECTOR_STORE_PROVIDER=qdrant`, `QDRANT_URL=<your-qdrant-url>`, and `QDRANT_API_KEY=<your-qdrant-api-key>`.
+  - Initialize and index the knowledge base into Qdrant before starting the API:
+    ```powershell
+    python -m disuruhsuruh_rag.cli --index
+    ```
+  - For safe rebuilds (`--force-reindex`), `QdrantVectorStore` stages a temporary collection and promotes via Qdrant collection aliases.
+  - For a future hosted deployment (e.g., serverless/external API hosting), configure `VECTOR_STORE_PROVIDER=qdrant`, `QDRANT_URL`, and `QDRANT_API_KEY` in the platform's environment variables. Hosted deployment verification (Milestone 2) is not yet complete.
+
 ---
 
 ## 12. Render Free Deployment (Demo / ASAH Testing)

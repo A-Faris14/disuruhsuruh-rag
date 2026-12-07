@@ -213,7 +213,7 @@ def test_missing_collection_raises_collection_not_found(temp_chroma_store: Chrom
 
     with pytest.raises(CollectionNotFoundError) as excinfo:
         engine.retrieve("Query?")
-    assert "not found in ChromaDB" in str(excinfo.value)
+    assert "not found" in str(excinfo.value)
 
     # Verify engine DID NOT silently create an empty collection
     names = [c.name for c in temp_chroma_store.client.list_collections()]

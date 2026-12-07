@@ -11,20 +11,21 @@ from disuruhsuruh_rag.llm.models import BaseLLMProvider
 from disuruhsuruh_rag.rag.pipeline import RAGPipeline
 from disuruhsuruh_rag.retrieval.engine import RetrievalEngine
 from disuruhsuruh_rag.service.exceptions import CollectionNotIndexedError
-from disuruhsuruh_rag.vector_store.chroma import ChromaVectorStore
+from disuruhsuruh_rag.vector_store.base import BaseVectorStore
 from disuruhsuruh_rag.vector_store.collection import generate_collection_name
+from disuruhsuruh_rag.vector_store.factory import create_vector_store
 
 logger = logging.getLogger(__name__)
 
 
 def verify_knowledge_base_indexed(
-    vector_store: ChromaVectorStore,
+    vector_store: BaseVectorStore,
     embedding_provider: BaseEmbeddingProvider,
 ) -> str:
-    """Verify that the required ChromaDB collection exists and contains indexed documents.
+    """Verify that the required vector store collection exists and contains indexed documents.
 
     Args:
-        vector_store: Instantiated ChromaVectorStore.
+        vector_store: Instantiated BaseVectorStore backend.
         embedding_provider: Active embedding provider.
 
     Returns:
@@ -40,21 +41,20 @@ def verify_knowledge_base_indexed(
     )
 
     try:
-        existing_names = [c.name for c in vector_store.client.list_collections()]
+        exists = vector_store.collection_exists(target_name)
     except Exception as e:
-        logger.error("Failed to list ChromaDB collections: %s", e)
+        logger.error("Failed to inspect vector store collections: %s", e)
         raise
 
-    if target_name not in existing_names:
+    if not exists:
         raise CollectionNotIndexedError(
             f"Pangkalan pengetahuan belum diindeks untuk penyedia embedding '{embedding_provider.provider_name}'. "
-            f"Koleksi '{target_name}' tidak ditemukan di ChromaDB.\n"
+            f"Koleksi '{target_name}' tidak ditemukan.\n"
             f"Silakan lakukan pengindeksan terlebih dahulu dengan perintah:\n"
             f"  python -m disuruhsuruh_rag.cli --index"
         )
 
-    collection = vector_store.client.get_collection(name=target_name)
-    if collection.count() == 0:
+    if vector_store.get_collection_count(target_name) == 0:
         raise CollectionNotIndexedError(
             f"Koleksi pangkalan pengetahuan '{target_name}' kosong (0 dokumen).\n"
             f"Silakan lakukan pengindeksan terlebih dahulu dengan perintah:\n"
@@ -67,7 +67,7 @@ def verify_knowledge_base_indexed(
 def initialize_rag_pipeline(
     settings: Optional[Settings] = None,
     embedding_provider: Optional[BaseEmbeddingProvider] = None,
-    vector_store: Optional[ChromaVectorStore] = None,
+    vector_store: Optional[BaseVectorStore] = None,
     llm_provider: Optional[BaseLLMProvider] = None,
     check_collection: bool = True,
 ) -> RAGPipeline:
@@ -104,7 +104,7 @@ def initialize_rag_pipeline(
     active_emb_provider = embedding_provider or create_embedding_provider(cfg)
 
     # 2. Vector Store
-    active_vector_store = vector_store or ChromaVectorStore(settings=cfg)
+    active_vector_store = vector_store or create_vector_store(cfg)
 
     # 3. Collection Preflight Check (Explicit requirement: do not auto-index)
     if check_collection:

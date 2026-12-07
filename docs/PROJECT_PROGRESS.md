@@ -101,12 +101,15 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
 
 ## D. V3 and V4 (Planned / Tentative Future Directions)
 
-- **V3 — Integration and Deployment (In Progress — Demo / ASAH Testing Preparation)**:
-  - **Selected Deployment Strategy**: **Render Free** native Python Web Service (`disuruhsuruh-rag-api`) for demo/testing only (not always-on production), using build-time ChromaDB indexing.
-  - **Milestone 3.1 (Deployment Configuration Prepared)**: Added [.python-version](../.python-version) (`3.13.5`), [render.yaml](../render.yaml) (native Python Blueprint with `pip install . && disuruhsuruh-rag --index`, single-worker Uvicorn start command, `/ready` health check, non-secret env vars, and `sync: false` secrets), and Render Free deployment instructions in [README.md](../README.md) (Section 12).
-  - **Milestone 3.2 (Not Yet Started)**: Render service creation and deployment execution have not started.
-  - **Milestone 3.3 (Not Yet Started)**: Post-deployment validation—including verifying build-time ChromaDB persistence across Render Free restarts and spin-downs—has not started.
-  - Integrate the V2 API with the DISURUHSURUH website or client applications (keeping business/transactional logic separate) after deployment validation.
+- **V3 — Integration and Deployment (In Progress — Vector Store Abstraction & Remote DB Preparation)**:
+  - **Deployment Direction Update**: Vercel is being evaluated as the target API hosting platform with **Qdrant Cloud Free** as the proposed remote vector database (replacing local-only ChromaDB for serverless hosting while keeping ChromaDB supported for local development).
+  - **Vector Store Milestone 1 — Vector Store Abstraction & Qdrant Integration (Implemented, Uncommitted)**:
+    - Added backend-independent `BaseVectorStore` protocol ([vector_store/base.py](../src/disuruhsuruh_rag/vector_store/base.py)), `VectorSearchMatch` / `VectorStoreConfigurationError` ([vector_store/models.py](../src/disuruhsuruh_rag/vector_store/models.py)), and `create_vector_store()` factory ([vector_store/factory.py](../src/disuruhsuruh_rag/vector_store/factory.py)).
+    - Refactored `ChromaVectorStore` ([vector_store/chroma.py](../src/disuruhsuruh_rag/vector_store/chroma.py)) and implemented `QdrantVectorStore` ([vector_store/qdrant.py](../src/disuruhsuruh_rag/vector_store/qdrant.py)) using `qdrant-client>=1.12.0`, cosine distance, payload preservation, and alias-based `force_reindex` promotion.
+    - Extended `Settings` ([config/settings.py](../src/disuruhsuruh_rag/config/settings.py)) with `VECTOR_STORE_PROVIDER` (default `chroma`), `QDRANT_URL`, and `QDRANT_API_KEY`, and wired `service`, `retrieval`, `indexing`, and `evaluation` to `BaseVectorStore`.
+    - Verified via mocked Qdrant & full regression suite (**264 passed, 2 skipped, 0 failed**); real Qdrant Cloud connectivity has not yet been tested.
+  - **Vector Store / Hosting Milestone 2 (Not Yet Started)**: Real Qdrant Cloud indexing verification and Vercel deployment configuration/validation.
+  - **Previous Render Free Preparation (`2e128c5`)**: Added `.python-version`, `render.yaml`, and README Section 12 for Render Free demo/testing (not deployed).
 - **V4 — Improvement and Optimization (Planned / Tentative)**: Potential future work on retrieval threshold calibration, knowledge-base management workflows, observability, and performance/reliability tuning based on operational feedback.
 
 ---
@@ -124,16 +127,16 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
   - Multi-provider embedding and LLM support (including thread-safe BGE-M3 lazy initialization) with grounded `STATUS` protocol and insufficient-context fallback.
   - Offline retrieval and controlled LLM evaluation framework.
 - **Latest Verified Test Results & Scope**:
-  - Full pytest suite: **253 passed, 2 skipped, 0 failed** (the 2 skipped tests are optional live Gemini embedding/LLM integration tests).
-  - Clean-environment verification (Milestone 2): non-editable `pip install .` into a fresh Python `3.13.5` venv succeeded, and live Uvicorn HTTP smoke tests passed against Gemini embeddings, Groq LLM, and the existing 9-document ChromaDB collection.
+  - Full pytest suite: **264 passed, 2 skipped, 0 failed** (including mocked Qdrant adapter/factory tests; the 2 skipped tests are optional live Gemini embedding/LLM integration tests).
+  - Clean-environment verification: non-editable `pip install .` into a fresh Python `3.13.5` venv succeeded, and live Uvicorn HTTP smoke tests passed against Gemini embeddings, Groq LLM, and the existing 9-document ChromaDB collection.
 - **Known Limitations & Technical Debt**:
   - `data/knowledge_base/faq.json` currently contains 9 experimental FAQs not yet approved by the UMKM owner.
   - [README.md](../README.md) directory tree (Section 2) omits newer `service/`, `evaluation/`, and `api/` packages.
   - Thread-safety of `chromadb.PersistentClient` and third-party SDK clients under high concurrent load has not been stress-tested.
 - **Important Unresolved Questions**:
-  - Build-time ChromaDB persistence and availability across Render Free restarts and spin-downs remain unverified (pending Milestone 3.3).
+  - Real Qdrant Cloud connectivity and remote indexing verification, plus Vercel deployment suitability (Milestone 2).
   - Empirical calibration of `retrieval_similarity_threshold` (currently `None` by default).
-- **Immediate Next Development Milestone**: **Milestone 3.2 — Render Deployment Execution** (create and deploy the Render Free service from `render.yaml` for demo/ASAH testing, followed by Milestone 3.3 post-deployment and spin-down persistence verification).
+- **Immediate Next Development Milestone**: **Milestone 2 — Remote Qdrant Verification & Vercel Deployment Evaluation** (verify live Qdrant Cloud indexing/retrieval and evaluate Vercel Functions deployment).
 
 ### Documentation Status
 - [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) and [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md) track the project's major-version roadmap and verified development state.

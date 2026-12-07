@@ -125,6 +125,12 @@ class Settings(BaseSettings):
         return self.gemini_llm_model
 
 
+    # Vector Store Configuration
+    vector_store_provider: Literal["chroma", "qdrant"] = Field(
+        default="chroma",
+        description="Active vector store backend ('chroma' or 'qdrant')",
+    )
+
     # ChromaDB Configuration
     chroma_persist_directory: Path = Field(
         default=Path("./data/chromadb"),
@@ -133,6 +139,16 @@ class Settings(BaseSettings):
     chroma_collection_name: str = Field(
         default="disuruhsuruh_kb",
         description="Collection name inside ChromaDB",
+    )
+
+    # Qdrant Cloud Configuration (Required only when vector_store_provider == 'qdrant')
+    qdrant_url: Optional[str] = Field(
+        default=None,
+        description="Qdrant Cloud or remote Qdrant endpoint URL",
+    )
+    qdrant_api_key: Optional[str] = Field(
+        default=None,
+        description="Qdrant API key",
     )
 
     # Retrieval and Generation Parameters

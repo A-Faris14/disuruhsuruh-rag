@@ -15,8 +15,9 @@ from disuruhsuruh_rag.embeddings.models import (
 )
 from disuruhsuruh_rag.indexing.models import IndexingResult
 from disuruhsuruh_rag.knowledge_base.loader import load_knowledge_base
-from disuruhsuruh_rag.vector_store.chroma import ChromaVectorStore
+from disuruhsuruh_rag.vector_store.base import BaseVectorStore
 from disuruhsuruh_rag.vector_store import collection as collection_module
+from disuruhsuruh_rag.vector_store.factory import create_vector_store
 from disuruhsuruh_rag.vector_store.models import VectorStoreError
 
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ class IndexingPipelineError(Exception):
 def index_knowledge_base(
     settings: Optional[Settings] = None,
     embedding_provider: Optional[BaseEmbeddingProvider] = None,
-    vector_store: Optional[ChromaVectorStore] = None,
+    vector_store: Optional[BaseVectorStore] = None,
     batch_size: int = DEFAULT_INDEXING_BATCH_SIZE,
     force_reindex: bool = False,
 ) -> IndexingResult:
@@ -76,9 +77,9 @@ def index_knowledge_base(
         raise IndexingPipelineError(f"Failed to initialize embedding provider: {e}") from e
 
     try:
-        store = vector_store or ChromaVectorStore(settings=cfg)
+        store = vector_store or create_vector_store(cfg)
     except Exception as e:
-        raise IndexingPipelineError(f"Failed to initialize ChromaVectorStore: {e}") from e
+        raise IndexingPipelineError(f"Failed to initialize vector store: {e}") from e
 
     # 2. Load Knowledge Base
     try:
@@ -105,27 +106,28 @@ def index_knowledge_base(
         dimensions=provider.dimensions,
     )
 
-    temp_collection = None
+    temp_collection_name: Optional[str] = None
     if force_reindex:
         # Create a temporary staging collection for safe rebuild
         rebuild_tag = uuid.uuid4().hex[:8]
         try:
-            working_collection = store.create_temporary_rebuild_collection(
+            working_collection_name = store.prepare_rebuild_collection(
                 embedding_provider=provider,
                 rebuild_tag=rebuild_tag,
             )
-            temp_collection = working_collection
+            temp_collection_name = working_collection_name
         except Exception as e:
             raise IndexingPipelineError(f"Failed to initialize temporary rebuild collection: {e}") from e
     else:
         # Normal indexing: obtain or create the active collection directly
         try:
-            working_collection = store.get_or_create_collection(
+            col_info = store.ensure_collection(
                 embedding_provider=provider,
                 force_reset=False,
             )
+            working_collection_name = col_info.name
         except Exception as e:
-            raise IndexingPipelineError(f"Failed to prepare collection in ChromaDB: {e}") from e
+            raise IndexingPipelineError(f"Failed to prepare collection in vector store: {e}") from e
 
     # 5. Batch embedding and upsert
     total_docs = len(documents)
@@ -147,9 +149,9 @@ def index_knowledge_base(
                     f"expected {len(batch)} vectors, got {len(batch_vectors)}."
                 )
 
-            # Explicit vector upsert into ChromaDB
-            store.upsert_records(
-                collection=working_collection,
+            # Explicit vector upsert into vector store
+            store.upsert_documents(
+                collection_name=working_collection_name,
                 ids=batch_ids,
                 documents=batch_texts,
                 metadatas=batch_metadatas,
@@ -158,50 +160,49 @@ def index_knowledge_base(
             )
 
             total_indexed += len(batch)
-            logger.info(f"Indexed batch [{total_indexed}/{total_docs}] records into '{working_collection.name}'")
+            logger.info(f"Indexed batch [{total_indexed}/{total_docs}] records into '{working_collection_name}'")
 
     except Exception as e:
         elapsed = time.perf_counter() - start_time
         # In force_reindex mode, clean up the failed temporary collection so no orphan remains
-        if temp_collection is not None:
-            store.cleanup_collection(temp_collection.name)
+        if temp_collection_name is not None:
+            store.cleanup_collection(temp_collection_name)
         raise IndexingPipelineError(f"Indexing interrupted at {total_indexed}/{total_docs}: {e}") from e
 
     # 6. For force_reindex: Validate the temporary collection before promoting
-    final_collection = working_collection
-    if force_reindex and temp_collection is not None:
+    final_collection_name = working_collection_name
+    if force_reindex and temp_collection_name is not None:
         try:
             # Validation 1: Record count check
-            actual_count = temp_collection.count()
+            actual_count = store.get_collection_count(temp_collection_name)
             if actual_count != total_docs:
                 raise IndexingPipelineError(
                     f"Validation failed on temporary collection: expected {total_docs} records, got {actual_count}."
                 )
 
             # Validation 2: Embedding dimensions and distance metric check
-            collection_module.validate_collection_compatibility(
-                collection=temp_collection,
-                expected_dimensions=provider.dimensions,
-                expected_metric=collection_module.COSINE_DISTANCE_METRIC,
+            store.validate_collection(
+                collection_name=temp_collection_name,
+                embedding_provider=provider,
             )
 
             # Promotion: safely promote temp collection to active target name
-            final_collection = store.promote_temporary_collection(
-                temp_collection=temp_collection,
+            final_collection_name = store.promote_rebuild_collection(
+                temp_collection_name=temp_collection_name,
                 target_name=target_collection_name,
-                expected_provider=provider,
+                embedding_provider=provider,
             )
 
         except Exception as e:
             elapsed = time.perf_counter() - start_time
             # Cleanup failed temp collection to prevent clutter; existing active collection was untouched
-            store.cleanup_collection(temp_collection.name)
+            store.cleanup_collection(temp_collection_name)
             raise IndexingPipelineError(f"Safe force re-index validation/promotion failed: {e}") from e
 
     elapsed = time.perf_counter() - start_time
 
     return IndexingResult(
-        collection_name=final_collection.name,
+        collection_name=final_collection_name,
         embedding_provider=provider.provider_name,
         embedding_model=provider.model_name,
         embedding_dimensions=provider.dimensions,

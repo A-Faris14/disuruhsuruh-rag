@@ -76,14 +76,9 @@ def test_initialize_rag_pipeline_preflight_check_and_no_auto_index():
         dimensions=mock_emb.dimensions,
     )
 
-    mock_col_meta = MagicMock()
-    mock_col_meta.name = expected_col
-    mock_col = MagicMock()
-    mock_col.count.return_value = 9
-
     mock_store = MagicMock()
-    mock_store.client.list_collections.return_value = [mock_col_meta]
-    mock_store.client.get_collection.return_value = mock_col
+    mock_store.collection_exists.return_value = True
+    mock_store.get_collection_count.return_value = 9
 
     with patch("disuruhsuruh_rag.indexing.pipeline.index_knowledge_base") as mock_index:
         pipeline = initialize_rag_pipeline(
@@ -96,7 +91,8 @@ def test_initialize_rag_pipeline_preflight_check_and_no_auto_index():
 
     assert isinstance(pipeline, RAGPipeline)
     mock_index.assert_not_called()
-    mock_store.client.get_collection.assert_called_once_with(name=expected_col)
+    mock_store.collection_exists.assert_called_once_with(expected_col)
+    mock_store.get_collection_count.assert_called_once_with(expected_col)
 
 
 def test_verify_knowledge_base_indexed_raises_when_missing_or_empty():
@@ -107,19 +103,13 @@ def test_verify_knowledge_base_indexed_raises_when_missing_or_empty():
     mock_emb.dimensions = 3072
 
     mock_store = MagicMock()
-    mock_store.client.list_collections.return_value = []
+    mock_store.collection_exists.return_value = False
 
     with pytest.raises(CollectionNotIndexedError, match="belum diindeks"):
         verify_knowledge_base_indexed(mock_store, mock_emb)
 
-    expected_col = generate_collection_name("gemini", "gemini-embedding-001", 3072)
-    mock_col_meta = MagicMock()
-    mock_col_meta.name = expected_col
-    mock_col = MagicMock()
-    mock_col.count.return_value = 0
-
-    mock_store.client.list_collections.return_value = [mock_col_meta]
-    mock_store.client.get_collection.return_value = mock_col
+    mock_store.collection_exists.return_value = True
+    mock_store.get_collection_count.return_value = 0
 
     with pytest.raises(CollectionNotIndexedError, match="kosong"):
         verify_knowledge_base_indexed(mock_store, mock_emb)

@@ -8,16 +8,17 @@ from chromadb.api.models.Collection import Collection
 
 from disuruhsuruh_rag.config.settings import Settings, get_settings
 from disuruhsuruh_rag.embeddings.models import BaseEmbeddingProvider
+from disuruhsuruh_rag.vector_store import collection as collection_module
 from disuruhsuruh_rag.vector_store.collection import (
     COSINE_DISTANCE_METRIC,
     generate_collection_name,
     generate_temporary_collection_name,
-    validate_collection_compatibility,
 )
 from disuruhsuruh_rag.vector_store.models import (
     CollectionConfigurationError,
     CollectionInfo,
     VectorDimensionMismatchError,
+    VectorSearchMatch,
     VectorStoreError,
     VectorStoreInsertionError,
 )
@@ -48,6 +49,11 @@ class ChromaVectorStore:
             ) from e
 
     @property
+    def provider_name(self) -> str:
+        """Identifier for the active vector store backend."""
+        return "chroma"
+
+    @property
     def persist_directory(self) -> Path:
         """The persistent storage directory path."""
         return self._persist_dir
@@ -56,6 +62,159 @@ class ChromaVectorStore:
     def client(self) -> object:
         """The underlying ChromaDB client."""
         return self._client
+
+    def collection_exists(self, collection_name: str) -> bool:
+        """Return True if the named ChromaDB collection exists."""
+        try:
+            existing_names = [c.name for c in self._client.list_collections()]
+            return collection_name in existing_names
+        except Exception as e:
+            raise VectorStoreError(
+                f"Failed to inspect ChromaDB collections: {e}"
+            ) from e
+
+    def ensure_collection(
+        self,
+        embedding_provider: BaseEmbeddingProvider,
+        force_reset: bool = False,
+    ) -> CollectionInfo:
+        """Get or create the target collection and return its CollectionInfo."""
+        collection = self.get_or_create_collection(
+            embedding_provider=embedding_provider,
+            force_reset=force_reset,
+        )
+        return self.get_collection_info(collection)
+
+    def validate_collection(
+        self,
+        collection_name: str,
+        embedding_provider: BaseEmbeddingProvider,
+    ) -> CollectionInfo:
+        """Validate an existing ChromaDB collection's distance metric and dimensions."""
+        try:
+            collection = self._client.get_collection(name=collection_name)
+        except Exception as e:
+            raise VectorStoreError(
+                f"Failed to access ChromaDB collection '{collection_name}': {e}"
+            ) from e
+
+        collection_module.validate_collection_compatibility(
+            collection=collection,
+            expected_dimensions=embedding_provider.dimensions,
+            expected_metric=COSINE_DISTANCE_METRIC,
+        )
+        return self.get_collection_info(collection)
+
+    def get_collection_count(self, collection_name: str) -> int:
+        """Return the number of records in the named ChromaDB collection."""
+        try:
+            collection = self._client.get_collection(name=collection_name)
+            return int(collection.count())
+        except Exception as e:
+            raise VectorStoreError(
+                f"Failed to count records in ChromaDB collection '{collection_name}': {e}"
+            ) from e
+
+    def upsert_documents(
+        self,
+        collection_name: str,
+        ids: List[str],
+        documents: List[str],
+        metadatas: Optional[List[Dict[str, object]]],
+        embeddings: List[List[float]],
+        expected_dimensions: Optional[int] = None,
+    ) -> None:
+        """Insert or update records with explicit embeddings in the named collection."""
+        try:
+            collection = self._client.get_collection(name=collection_name)
+        except Exception as e:
+            raise VectorStoreInsertionError(
+                f"Failed to access ChromaDB collection '{collection_name}' for upsert: {e}"
+            ) from e
+
+        self.upsert_records(
+            collection=collection,
+            ids=ids,
+            documents=documents,
+            metadatas=metadatas,
+            embeddings=embeddings,
+            expected_dimensions=expected_dimensions,
+        )
+
+    def query_similar(
+        self,
+        collection_name: str,
+        query_embedding: List[float],
+        top_k: int,
+    ) -> List[VectorSearchMatch]:
+        """Search for the top_k most similar documents in ChromaDB."""
+        try:
+            collection = self._client.get_collection(name=collection_name)
+            raw_results = collection.query(
+                query_embeddings=[query_embedding],
+                n_results=top_k,
+                include=["documents", "metadatas", "distances"],
+            )
+        except Exception as e:
+            raise VectorStoreError(f"ChromaDB search query failed: {e}") from e
+
+        ids_list = raw_results.get("ids", [[]])[0]
+        docs_list = raw_results.get("documents", [[]])[0]
+        metas_list = raw_results.get("metadatas", [[]])[0]
+        dists_list = raw_results.get("distances", [[]])[0]
+
+        matches: List[VectorSearchMatch] = []
+        for doc_id, text, meta, dist in zip(ids_list, docs_list, metas_list, dists_list):
+            dist_float = float(dist)
+            similarity = round(1.0 - dist_float, 6)
+            cleaned_meta = {}
+            if isinstance(meta, dict):
+                cleaned_meta = {k: v for k, v in meta.items() if k != "_placeholder"}
+            matches.append(
+                VectorSearchMatch(
+                    id=str(doc_id),
+                    text=str(text),
+                    metadata=cleaned_meta,
+                    cosine_distance=round(dist_float, 6),
+                    similarity=similarity,
+                )
+            )
+
+        matches.sort(key=lambda m: m.cosine_distance)
+        return matches
+
+    def prepare_rebuild_collection(
+        self,
+        embedding_provider: BaseEmbeddingProvider,
+        rebuild_tag: str,
+    ) -> str:
+        """Create a temporary ChromaDB staging collection and return its name."""
+        temp_col = self.create_temporary_rebuild_collection(
+            embedding_provider=embedding_provider,
+            rebuild_tag=rebuild_tag,
+        )
+        return temp_col.name
+
+    def promote_rebuild_collection(
+        self,
+        temp_collection_name: str,
+        target_name: str,
+        embedding_provider: BaseEmbeddingProvider,
+    ) -> str:
+        """Validate and promote a temporary ChromaDB collection to active target_name."""
+        try:
+            temp_col = self._client.get_collection(name=temp_collection_name)
+        except Exception as e:
+            raise VectorStoreError(
+                f"Temporary rebuild collection '{temp_collection_name}' not found: {e}"
+            ) from e
+
+        promoted = self.promote_temporary_collection(
+            temp_collection=temp_col,
+            target_name=target_name,
+            expected_provider=embedding_provider,
+        )
+        return promoted.name
 
     def get_or_create_collection(
         self,
@@ -106,7 +265,7 @@ class ChromaVectorStore:
             ) from e
 
         # Validate that distance metric and metadata align
-        validate_collection_compatibility(
+        collection_module.validate_collection_compatibility(
             collection=collection,
             expected_dimensions=embedding_provider.dimensions,
             expected_metric=COSINE_DISTANCE_METRIC,
