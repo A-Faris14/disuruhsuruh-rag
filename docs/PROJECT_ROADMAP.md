@@ -11,8 +11,8 @@ This roadmap is a living plan and may evolve as technical findings, business nee
 | Version | Title | Status |
 |---|---|---|
 | **V1** | CLI-Based RAG Foundation | **Completed** |
-| **V2** | API Integration | **Planned / Design Stage** |
-| **V3** | Integration and Deployment | **Planned / Tentative** |
+| **V2** | API Integration | **Completed** |
+| **V3** | Integration and Deployment | **In Progress** |
 | **V4** | Improvement and Optimization | **Planned / Tentative** |
 
 ---
@@ -47,7 +47,7 @@ Establish a modular, pure-Python RAG chatbot (without LangChain or LlamaIndex) c
 
 ## V2 — API Integration
 
-**Status:** Planned / Design Stage (no API code implemented yet)
+**Status:** Completed
 
 ### Goal
 Expose the existing shared RAG service over HTTP using FastAPI so external clients can query the chatbot without duplicating RAG logic or altering CLI behavior.
@@ -55,35 +55,36 @@ Expose the existing shared RAG service over HTTP using FastAPI so external clien
 ### Prerequisites
 - V1 shared service initialization (`disuruhsuruh_rag.service.initialize_rag_pipeline`) and CWD-independent `Settings` (completed).
 
-### Agreed Design Decisions
-1. **Service Wrapper Only**: FastAPI wraps `disuruhsuruh_rag.service` rather than reimplementing RAG orchestration. Knowledge-base indexing remains an explicit operation; API startup must not auto-index.
-2. **Filtered Public Response**: `POST /chat` accepts `{"query": "..."}` (backend manages provider/model selection) and returns a filtered public response rather than exposing the full internal `RAGResponse` (protecting internal retrieval/provider metadata).
-3. **Non-Fatal Initialization & Separate Readiness**: Process-scoped pipeline initialization (1 Uvicorn worker MVP) must not terminate the server if initialization fails; `GET /health` (liveness) and `GET /ready` (readiness) remain separate, with `/ready` reporting unavailable when uninitialized or failed.
-4. **Scoped Bearer Authentication**: Bearer token authentication is isolated from CLI configuration and applies to `POST /chat` only.
-5. **Sanitized Errors & Query Privacy**: Public API errors must be sanitized (never exposing raw `str(exc)`), provider authentication errors must not be mapped to client Bearer `401` errors, and raw user queries must not be logged by default.
-6. **Targeted Concurrency Verification**: Investigate and fix specific shared-state or thread-safety issues (e.g., lazy model loading or client thread-safety) rather than adding unnecessary global locks.
-
-### Expected Scope & Outcome
-- Add `fastapi` dependency and create `src/disuruhsuruh_rag/api/`.
-- Implement isolated API configuration, lifespan initialization/readiness state, Bearer auth dependency, sanitized exception handlers, and `GET /health`, `GET /ready`, `POST /chat`.
-- Add automated unit/integration tests covering endpoints, readiness lifecycle, auth isolation, error sanitization, metadata filtering, non-auto-indexing startup, and concurrency behavior.
+### Delivered Architecture & Outcome
+1. **Service Wrapper Only**: FastAPI wraps `disuruhsuruh_rag.service` (`src/disuruhsuruh_rag/api/`) without duplicating RAG orchestration or auto-indexing on startup.
+2. **Filtered Public Response**: `POST /chat` accepts `{"query": "..."}` (1–1,000 trimmed chars, extra fields rejected with `422`) and returns filtered public fields (`query`, `answer`, `status`, `sources` with `category`, `rank`, `similarity`).
+3. **Non-Fatal Initialization & Separate Readiness**: Process-scoped initialization (`1` Uvicorn worker) separates `GET /health` (liveness) and `GET /ready` (readiness).
+4. **Scoped Bearer Authentication**: Isolated `API_BEARER_TOKEN` (`secrets.compare_digest()`) applies to `POST /chat` only and fails closed (`401`).
+5. **Sanitized Errors & Query Privacy**: Sanitized `422`/`401`/`503`/`502`/`500` responses without raw exception details or raw query logging, plus `LOG_LEVEL`-configured package logging.
+6. **Targeted Concurrency Verification**: Investigated shared-state concurrency and added thread-safe double-checked locking to `BGEM3EmbeddingProvider._ensure_model_loaded()`, backed by concurrency and failure-recovery tests.
 
 ---
 
 ## V3 — Integration and Deployment
 
-**Status:** Planned / Tentative
+**Status:** In Progress
 
 ### Goal
-Integrate the V2 API with the DISURUHSURUH website or other client applications and prepare the service for production operation.
+Deploy the standalone V2 RAG API, integrate it with the DISURUHSURUH website backend, and verify end-to-end operation for prototype/demo use.
 
 ### Prerequisites
-- V2 FastAPI wrapper implemented, tested, and verified.
+- V2 FastAPI wrapper implemented, tested, and verified (completed).
 
-### Candidate Scope
-- Client integration between the separate DISURUHSURUH web application/backend and the RAG API, maintaining strict boundary separation between FAQ Q&A and business/transactional logic.
-- Deployment packaging, environment configuration, and process management suited for the chosen hosting environment (no specific platform assumed yet).
-- Production operational readiness (CORS/network boundaries, secret management, health-check wiring, and startup/indexing runbooks).
+### Progress & Remaining Scope
+- **Completed:**
+  - Vector store abstraction (`BaseVectorStore`, `create_vector_store()`) and remote Qdrant integration (`QdrantVectorStore`, commit `09c8af4`) alongside existing local ChromaDB support.
+  - Live Qdrant Cloud indexing and retrieval verification (`9` experimental FAQ entries).
+  - Public deployment on Render Free (`https://disuruhsuruh-rag-api.onrender.com`, Blueprint `disuruhsuruh-rag-blueprint`, `2026-12-09`) with `/health`, `/ready`, `/chat`, `/docs`, and `/openapi.json` manually verified.
+  - Website API Integration Handover completed (Base URL, endpoint contract, request/response examples, Node.js integration example, Swagger/OpenAPI URLs, and server-side Bearer token shared via private channel).
+- **Pending / In Progress:**
+  - Website Backend (Node.js/Express) integration with the deployed RAG API.
+  - End-to-end website acceptance testing (not started).
+  - Business-owner approval and re-indexing of official FAQ knowledge base content (replacing experimental FAQs).
 
 ---
 

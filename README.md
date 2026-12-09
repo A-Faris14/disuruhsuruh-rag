@@ -15,38 +15,51 @@ The chatbot answers customer service inquiries regarding:
 ## 1. Technical Decisions & Architecture
 
 - **Language & Runtime**: Python 3.10+ (pure Python with modular components).
-- **Interface**: Initial Command Line Interface (CLI).
-- **Knowledge Base Storage**: Structured JSON format.
-- **Vector Database**: ChromaDB (local persistence).
+- **Interfaces**: Command Line Interface (CLI) and FastAPI REST API (`disuruhsuruh_rag.api.main:app`).
+- **Knowledge Base Storage**: Structured JSON format (`9` experimental/temporary FAQs currently indexed; not yet fully business-owner approved).
+- **Vector Database**: Configurable via `VECTOR_STORE_PROVIDER` — **ChromaDB** (default for local persistence) or **Qdrant Cloud** (`qdrant-client`, used for the deployed API).
 - **Modularity & Decoupling**: Interfaces and abstraction layers keep embedding providers, vector storage, retrieval strategies, and LLM backends interchangeable.
-- **Framework Constraint**: Pure, modular Python design without heavyweight orchestration frameworks (no LangChain, no LlamaIndex) in the initial implementation.
+- **Framework Constraint**: Pure, modular Python design without heavyweight orchestration frameworks (no LangChain, no LlamaIndex).
 - **Candidate Providers**:
   - *Embedding Candidates*: Gemini Embedding, OpenAI `text-embedding-3-small`, BAAI `BGE-M3`.
   - *LLM Candidates*: Google Gemini, Groq, OpenAI.
 
-### High-Level Data Flow
+### High-Level Architecture & Runtime Data Flow
 
-```text
-Knowledge Base (JSON)
-       │
-       ▼
-Document Processing (Validation, Parsing, Chunking)
-       │
-       ▼
-Embedding Generation (Interchangeable Provider)
-       │
-       ▼
-ChromaDB (Local Vector Store & Index)
-       │
-       ▼
-Retrieval (Semantic Search & Top-K Filter)
-       │
-       ▼
-LLM Generation (Prompt + Grounded Context)
-       │
-       ▼
-Final Answer (CLI Output)
+#### Online Query Flow (API Request Handling)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant FE as Website Frontend
+    participant BE as Website Backend - Node.js/Express
+    participant API as FastAPI /chat
+    participant Pipe as RAGPipeline & RetrievalEngine
+    participant Emb as Embedding Provider
+    participant VS as Vector Store
+    participant LLM as LLM Provider
+
+    FE->>BE: Submit customer question
+    BE->>API: POST /chat (HTTPS + Server-Side Bearer Token)
+    API->>API: Verify Bearer token & validate ChatRequest (1-1,000 trimmed chars)
+    API->>Pipe: Execute RAGPipeline.answer(query)
+    Pipe->>Pipe: Validate & strip query
+    Pipe->>Emb: Generate query embedding (deployed: Gemini)
+    Emb-->>Pipe: Query vector
+    Pipe->>VS: Validate collection & retrieve top-k vectors (deployed: Qdrant Cloud)
+    VS-->>Pipe: Ranked matches
+    Pipe->>Pipe: Optional threshold filter (short-circuit if 0 docs), build context & grounded prompt
+    Pipe->>LLM: Generate grounded answer with system instruction (deployed: Groq)
+    LLM-->>Pipe: Raw response with STATUS marker
+    Pipe-->>API: Parse STATUS & return RAGResponse
+    API-->>BE: Return ChatResponse (query, answer, status, sources)
+    BE-->>FE: Display answer to user
 ```
+
+- **Configurable Dependencies**: `RAGPipeline` and `RetrievalEngine` orchestrate calls to interchangeable backends configured via environment variables — `VECTOR_STORE_PROVIDER` (`chroma` local persistence or `qdrant` remote Qdrant Cloud), `EMBEDDING_PROVIDER` (`gemini`, `openai`, or `bge_m3`), and `LLM_PROVIDER` (`groq`, `gemini`, or `openai`). The vector store only stores and retrieves vectors and never calls the embedding or LLM providers.
+- **Offline Knowledge-Base Indexing (Separate CLI Step)**: `python -m disuruhsuruh_rag.cli --index` (or `--force-reindex`) validates `faq.json`, embeds FAQ documents using the configured embedding provider, and upserts vectors and payloads into the configured vector store. API startup checks collection readiness (`check_collection=True`) without auto-indexing.
+
+For full project status, roadmap, and deployment verification records, see [docs/PROJECT_PROGRESS.md](./docs/PROJECT_PROGRESS.md), [docs/PROJECT_ROADMAP.md](./docs/PROJECT_ROADMAP.md), and [docs/DEPLOYMENT_CHECKPOINT.md](./docs/DEPLOYMENT_CHECKPOINT.md).
 
 ---
 
@@ -578,19 +591,25 @@ The application supports both local ChromaDB and remote Qdrant via `VECTOR_STORE
     python -m disuruhsuruh_rag.cli --index
     ```
   - For safe rebuilds (`--force-reindex`), `QdrantVectorStore` stages a temporary collection and promotes via Qdrant collection aliases.
-  - For a future hosted deployment (e.g., serverless/external API hosting), configure `VECTOR_STORE_PROVIDER=qdrant`, `QDRANT_URL`, and `QDRANT_API_KEY` in the platform's environment variables. Hosted deployment verification (Milestone 2) is not yet complete.
+  - Remote Qdrant Cloud was added to support hosted API deployment without relying on ephemeral container disks, and is now active on the public Render Free deployment (`https://disuruhsuruh-rag-api.onrender.com`, manually verified on `2026-12-09`; see [Section 12](#12-render-free-deployment-prototype--demo) and [docs/DEPLOYMENT_CHECKPOINT.md](./docs/DEPLOYMENT_CHECKPOINT.md)). Website backend integration and end-to-end acceptance testing remain pending/in progress.
 
 ---
 
-## 12. Render Free Deployment (Demo / ASAH Testing)
+## 12. Render Free Deployment (Prototype / Demo)
 
-The repository includes a Render Blueprint ([render.yaml](./render.yaml)) and Python version pin ([.python-version](./.python-version)) for deploying the standalone FastAPI service (`disuruhsuruh-rag-api`) on **Render Free** backed by **Qdrant Cloud** as the remote vector store.
+The repository includes a Render Blueprint ([render.yaml](./render.yaml)) and Python version pin ([.python-version](./.python-version)) for deploying the standalone FastAPI service (`disuruhsuruh-rag-api`, Blueprint `disuruhsuruh-rag-blueprint`) on **Render Free** backed by **Qdrant Cloud Free** as the remote vector store.
 
-> **Scope & Status:** This configuration is intended for **demo and ASAH testing only**, not always-on production. The application has **not** yet been deployed to Render.
+- **Deployed Public API Base URL:** `https://disuruhsuruh-rag-api.onrender.com`
+- **Public Swagger UI:** `https://disuruhsuruh-rag-api.onrender.com/docs`
+- **Public OpenAPI Schema:** `https://disuruhsuruh-rag-api.onrender.com/openapi.json`
+- **Deployment Checkpoint:** Manually verified on `2026-12-09` (see [docs/DEPLOYMENT_CHECKPOINT.md](./docs/DEPLOYMENT_CHECKPOINT.md)).
 
-### Blueprint Configuration Summary
+> **Scope & Knowledge Base Status:** This deployment is for **academic prototype/demo scope only** and must not be treated as highly available or production-hardened (not load-tested or stress-tested). The current Qdrant collection holds **9 experimental/temporary FAQ entries** that have **not** all been officially approved by the business owner; unverified/disputed details include operating hours, *Antar Barang* pricing examples, *Titip Beli* additional fees, *Bersih-Bersih* pricing, and cancellation fee/policy.
+
+### Blueprint & Runtime Summary
+- **Independent Service Boundary:** The FastAPI service is deployed separately from the website backend (Node.js/Express) and must not be merged into it. The website backend calls the RAG API over HTTPS with `API_BEARER_TOKEN` kept strictly server-side (never exposed to browser/frontend code).
 - **Python Version Pin**: `.python-version` pins `3.13.5`.
-- **Build Command**: `pip install .` — installs the Python package and its runtime dependencies only. Knowledge-base indexing is **not** run during build or application startup; Qdrant Cloud must already contain the indexed collection.
+- **Build Command**: `pip install .` — installs the Python package and its runtime dependencies only. Knowledge-base indexing is **not** run during build or application startup; the deployed API uses the existing Qdrant Cloud collection.
 - **Start Command**: `uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port $PORT --workers 1` — runs a single Uvicorn worker bound to Render's `$PORT`.
 - **Health Check Path**: `/ready` — returns HTTP `200` (`{"status": "ready"}`) only when `API_BEARER_TOKEN` is configured, Qdrant Cloud is reachable, and the target collection passes validation (`check_collection=True`); returns HTTP `503` otherwise.
 
@@ -601,37 +620,35 @@ The repository includes a Render Blueprint ([render.yaml](./render.yaml)) and Py
   - `VECTOR_STORE_PROVIDER=qdrant`
   - `EMBEDDING_PROVIDER=gemini`
   - `LLM_PROVIDER=groq`
-- **Required secrets** (declared with `sync: false` in `render.yaml`; must be entered manually in the Render Dashboard and never committed to Git):
+- **Required secrets** (declared with `sync: false` in `render.yaml`; configured manually in the Render Dashboard and never committed to Git):
   - `QDRANT_URL`
   - `QDRANT_API_KEY`
   - `API_BEARER_TOKEN`
   - `GEMINI_API_KEY`
   - `GROQ_API_KEY`
 
-Generate a strong random `API_BEARER_TOKEN` locally before deployment:
+Generate a strong random `API_BEARER_TOKEN` locally before configuring Render:
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-### Deployment Sequence
-1. Ensure the Milestone 1 Qdrant implementation and updated `render.yaml` are committed and pushed to the `main` branch on GitHub.
-2. Create a Render Web Service (or Blueprint) from the GitHub repository and select the `main` branch.
-3. Confirm the Blueprint non-secret environment variables (`VECTOR_STORE_PROVIDER=qdrant`, `EMBEDDING_PROVIDER=gemini`, `LLM_PROVIDER=groq`, `ENVIRONMENT=production`, `LOG_LEVEL=INFO`).
-4. Enter the five secret values (`QDRANT_URL`, `QDRANT_API_KEY`, `API_BEARER_TOKEN`, `GEMINI_API_KEY`, `GROQ_API_KEY`) manually in the Render Dashboard.
-5. Deploy the service (Qdrant Cloud already holds the indexed knowledge base; deployment does not automatically re-index it, and neither local ChromaDB nor local FAQ JSON files are required at runtime).
-6. Wait for `GET /ready` to return HTTP `200`.
-7. Verify `/health`, `/ready`, and authenticated `/chat`.
+### Render Free & Qdrant Free Limitations
+- **Idle spin-down & cold start**: Render Free web services may spin down after inactivity; the first request after inactivity may experience a cold start taking **50 seconds or longer**.
+- **Qdrant Cloud Free limits**: Subject to Qdrant Cloud Free tier inactivity and resource limitations.
+- **Ephemeral filesystem**: Render Free has no persistent disk; vector data persists remotely in Qdrant Cloud rather than on the Render container filesystem.
 
-### Render Free Limitations
-- **Idle spin-down & cold start**: Render Free web services spin down after periods of inactivity, so requests after idle spin-down experience a cold-start delay before the service responds.
-- **Ephemeral filesystem**: Render Free has no persistent disk; vector data remains persistent remotely in Qdrant Cloud rather than on the Render container filesystem.
+### Website Integration Status
+- **API deployment:** COMPLETED (`https://disuruhsuruh-rag-api.onrender.com`)
+- **API handover:** COMPLETED (Base URL, endpoint contract, request/response examples, Node.js integration example, Swagger/OpenAPI URLs, and private-channel Bearer token shared)
+- **Website integration:** PENDING / IN PROGRESS
+- **Website end-to-end acceptance testing:** NOT STARTED
 
-### Testing a Deployed Service
-Once deployed, replace `<RENDER_URL>` and `<YOUR_API_BEARER_TOKEN>` with your service URL and configured token:
+### Verifying the Deployed Service
+Replace `<YOUR_API_BEARER_TOKEN>` with your configured token:
 ```bash
-curl -s https://<RENDER_URL>/health
-curl -s https://<RENDER_URL>/ready
-curl -s -X POST https://<RENDER_URL>/chat \
+curl -s https://disuruhsuruh-rag-api.onrender.com/health
+curl -s https://disuruhsuruh-rag-api.onrender.com/ready
+curl -s -X POST https://disuruhsuruh-rag-api.onrender.com/chat \
   -H "Authorization: Bearer <YOUR_API_BEARER_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{"query": "Apa saja layanan yang tersedia di DISURUHSURUH?"}'
