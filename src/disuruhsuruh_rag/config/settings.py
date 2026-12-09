@@ -175,7 +175,11 @@ class Settings(BaseSettings):
         description="Maximum token count for LLM response",
     )
 
-    # Knowledge Base Path
+    # Knowledge Base Path & Format
+    knowledge_base_format: Literal["faq", "document"] = Field(
+        default="faq",
+        description="Knowledge base input format ('faq' or 'document')",
+    )
     knowledge_base_path: Path = Field(
         default=Path("./data/knowledge_base/faq.json"),
         description="Path to knowledge base JSON file",

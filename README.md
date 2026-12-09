@@ -460,7 +460,7 @@ GEMINI_LLM_MODEL=gemini-3.8-flash
 ```
 
 #### 2. Index the Knowledge Base
-Indexing is an explicit operation and is **never** run automatically during chat startup:
+Indexing is an explicit operation and is **never** run automatically during chat startup. By default, the pipeline loads FAQ JSON (`KNOWLEDGE_BASE_FORMAT=faq`, `KNOWLEDGE_BASE_PATH=./data/knowledge_base/faq.json`):
 ```powershell
 python -m disuruhsuruh_rag.cli --index
 ```
@@ -468,6 +468,12 @@ To force rebuild the index safely:
 ```powershell
 python -m disuruhsuruh_rag.cli --force-reindex
 ```
+To index a structured `KnowledgeDocument` JSON file instead of the default FAQ format, pass `--kb-format document` (and optionally `--kb-path`, or set `KNOWLEDGE_BASE_FORMAT=document` and `KNOWLEDGE_BASE_PATH`):
+```powershell
+python -m disuruhsuruh_rag.cli --force-reindex --kb-format document --kb-path ./data/knowledge_base/business_kb.json
+```
+- **Replacing an existing FAQ collection:** Always use `--force-reindex` when switching from the experimental FAQ dataset (`FAQ*` IDs) to a new document collection, because `--index` only upserts by ID and will not remove stale records with different IDs.
+- **Note on future scopes:** Website KB ingestion and retrieval-time `domain` metadata filtering are **not** implemented yet.
 
 #### 3. Interactive Chat Mode
 Start the interactive conversational session:

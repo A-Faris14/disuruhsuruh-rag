@@ -7,6 +7,8 @@ from disuruhsuruh_rag.document_processing.models import (
 from disuruhsuruh_rag.document_processing.processor import (
     transform_faq_to_document,
     process_faq_entries,
+    transform_knowledge_document_to_processed,
+    process_knowledge_documents,
 )
 
 __all__ = [
@@ -14,4 +16,6 @@ __all__ = [
     "PrimitiveMetadataValue",
     "transform_faq_to_document",
     "process_faq_entries",
+    "transform_knowledge_document_to_processed",
+    "process_knowledge_documents",
 ]

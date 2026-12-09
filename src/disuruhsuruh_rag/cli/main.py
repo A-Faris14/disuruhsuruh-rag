@@ -57,6 +57,17 @@ def create_parser() -> argparse.ArgumentParser:
         help="Lakukan pengindeksan ulang secara aman (membangun ulang koleksi).",
     )
     parser.add_argument(
+        "--kb-format",
+        choices=["faq", "document"],
+        default=None,
+        help="Format pangkalan pengetahuan ('faq' atau 'document'). Default mengikuti Settings.",
+    )
+    parser.add_argument(
+        "--kb-path",
+        default=None,
+        help="Path file JSON pangkalan pengetahuan opsional untuk menimpa Settings.",
+    )
+    parser.add_argument(
         "--debug",
         action="store_true",
         default=False,
@@ -86,7 +97,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.index or args.force_reindex:
         try:
             print("\nMemulai pengindeksan pangkalan pengetahuan FAQ ke ChromaDB...")
-            result = index_knowledge_base(force_reindex=args.force_reindex)
+            index_kwargs = {"force_reindex": args.force_reindex}
+            if args.kb_format is not None:
+                index_kwargs["kb_format"] = args.kb_format
+            if args.kb_path is not None:
+                index_kwargs["knowledge_base_path"] = args.kb_path
+            result = index_knowledge_base(**index_kwargs)
             print(
                 f"[SUKSES] Pengindeksan berhasil!\n"
                 f"  Koleksi       : {result.collection_name}\n"

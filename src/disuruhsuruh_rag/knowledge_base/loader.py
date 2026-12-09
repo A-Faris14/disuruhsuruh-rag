@@ -2,15 +2,18 @@
 
 import json
 from pathlib import Path
-from typing import List, Optional, Tuple
-from pydantic import ValidationError
+from typing import Any, Dict, List, Optional, Tuple, Type, TypeVar, Union
+from pydantic import BaseModel, ValidationError
 
 from disuruhsuruh_rag.config.settings import Settings, get_settings
-from disuruhsuruh_rag.knowledge_base.models import FAQEntry
+from disuruhsuruh_rag.knowledge_base.models import FAQEntry, KnowledgeDocument
 from disuruhsuruh_rag.knowledge_base.validators import (
     KnowledgeBaseValidationError,
     validate_faq_collection,
+    validate_knowledge_document_collection,
 )
+
+ModelT = TypeVar("ModelT", bound=BaseModel)
 
 
 class KnowledgeBaseLoadError(Exception):
@@ -18,30 +21,8 @@ class KnowledgeBaseLoadError(Exception):
     pass
 
 
-def load_knowledge_base(
-    path: Optional[Path] = None,
-    settings: Optional[Settings] = None,
-) -> Tuple[List[FAQEntry], List[str]]:
-    """Load, parse, validate, and return FAQ collection from a JSON file.
-
-    Args:
-        path: Path to FAQ JSON file. If None, uses settings.knowledge_base_path.
-        settings: Settings instance. If None, loaded via get_settings().
-
-    Returns:
-        A tuple of (List of validated FAQEntry objects, List of quality warning messages).
-
-    Raises:
-        KnowledgeBaseLoadError: If file not found, unreadable, invalid JSON syntax,
-                                incorrect top-level structure, or individual entry schema failure.
-        KnowledgeBaseValidationError: If collection-level integrity check fails (e.g. duplicate IDs).
-    """
-    if path is None:
-        cfg = settings or get_settings()
-        target_path = Path(cfg.knowledge_base_path)
-    else:
-        target_path = Path(path)
-
+def _read_json_array(target_path: Path, item_label: str) -> List[Dict[str, Any]]:
+    """Read a JSON file from target_path and validate it is a list of JSON objects."""
     if not target_path.exists():
         raise KnowledgeBaseLoadError(
             f"Knowledge base file not found at: {target_path.resolve()}"
@@ -69,18 +50,31 @@ def load_knowledge_base(
     if not isinstance(raw_data, list):
         raise KnowledgeBaseLoadError(
             f"Incorrect top-level JSON structure in '{target_path}'. "
-            f"Expected a JSON array of FAQ objects, got {type(raw_data).__name__}."
+            f"Expected a JSON array of {item_label} objects, got {type(raw_data).__name__}."
         )
 
-    validated_entries: List[FAQEntry] = []
+    items: List[Dict[str, Any]] = []
     for idx, item in enumerate(raw_data):
         if not isinstance(item, dict):
             raise KnowledgeBaseLoadError(
-                f"Invalid entry at index {idx} in '{target_path}': expected JSON object (dict), got {type(item).__name__}."
+                f"Invalid entry at index {idx} in '{target_path}': "
+                f"expected JSON object (dict), got {type(item).__name__}."
             )
+        items.append(item)
+
+    return items
+
+
+def _validate_entries(
+    raw_items: List[Dict[str, Any]],
+    model_cls: Type[ModelT],
+    entry_label: str,
+) -> List[ModelT]:
+    """Validate raw JSON objects against a Pydantic model, raising KnowledgeBaseLoadError on failure."""
+    validated: List[ModelT] = []
+    for idx, item in enumerate(raw_items):
         try:
-            entry = FAQEntry(**item)
-            validated_entries.append(entry)
+            validated.append(model_cls(**item))
         except ValidationError as e:
             item_id = item.get("id", f"index {idx}")
             error_details = []
@@ -90,8 +84,65 @@ def load_knowledge_base(
                 error_details.append(f"Field '{loc}': {msg}")
             formatted_errors = "; ".join(error_details)
             raise KnowledgeBaseLoadError(
-                f"Validation failed for FAQ entry '{item_id}' at index {idx}: {formatted_errors}"
+                f"Validation failed for {entry_label} '{item_id}' at index {idx}: {formatted_errors}"
             ) from e
+    return validated
 
+
+def load_knowledge_base(
+    path: Optional[Path] = None,
+    settings: Optional[Settings] = None,
+) -> Tuple[List[FAQEntry], List[str]]:
+    """Load, parse, validate, and return FAQ collection from a JSON file.
+
+    Args:
+        path: Path to FAQ JSON file. If None, uses settings.knowledge_base_path.
+        settings: Settings instance. If None, loaded via get_settings().
+
+    Returns:
+        A tuple of (List of validated FAQEntry objects, List of quality warning messages).
+
+    Raises:
+        KnowledgeBaseLoadError: If file not found, unreadable, invalid JSON syntax,
+                                incorrect top-level structure, or individual entry schema failure.
+        KnowledgeBaseValidationError: If collection-level integrity check fails (e.g. duplicate IDs).
+    """
+    if path is None:
+        cfg = settings or get_settings()
+        target_path = Path(cfg.knowledge_base_path)
+    else:
+        target_path = Path(path)
+
+    raw_items = _read_json_array(target_path, item_label="FAQ")
+    validated_entries = _validate_entries(raw_items, FAQEntry, entry_label="FAQ entry")
     warnings = validate_faq_collection(validated_entries)
     return validated_entries, warnings
+
+
+def load_knowledge_documents(path: Union[Path, str]) -> List[KnowledgeDocument]:
+    """Load, parse, and validate structured KnowledgeDocument entries from a JSON file.
+
+    Args:
+        path: Path to the structured knowledge document JSON file.
+
+    Returns:
+        List of validated KnowledgeDocument objects in original file order.
+        Returns an empty list when the JSON array is empty.
+
+    Raises:
+        KnowledgeBaseLoadError: If file not found, unreadable, invalid JSON syntax,
+                                incorrect top-level structure, or entry schema validation fails.
+        KnowledgeBaseValidationError: If duplicate document IDs are detected.
+    """
+    target_path = Path(path)
+    raw_items = _read_json_array(target_path, item_label="knowledge document")
+    if not raw_items:
+        return []
+
+    validated_docs = _validate_entries(
+        raw_items,
+        KnowledgeDocument,
+        entry_label="knowledge document",
+    )
+    validate_knowledge_document_collection(validated_docs)
+    return validated_docs

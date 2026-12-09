@@ -446,3 +446,52 @@ def test_main_explicit_force_reindex_flag(capsys):
         assert "Pengindeksan berhasil!" in captured
 
 
+def test_main_explicit_kb_format_and_path_forwarded(capsys):
+    """Verify --kb-format and --kb-path are forwarded only when explicitly provided."""
+    mock_result = IndexingResult(
+        collection_name="disuruhsuruh_kb_gemini",
+        embedding_provider="gemini",
+        embedding_model="gemini-embedding-001",
+        embedding_dimensions=3072,
+        faq_entries_count=None,
+        documents_count=2,
+        indexed_records_count=2,
+        batch_size=16,
+        force_reindex=True,
+        success=True,
+        duration_seconds=1.10,
+    )
+    with patch("disuruhsuruh_rag.cli.main.index_knowledge_base", return_value=mock_result) as mock_index:
+        exit_code = main(["--force-reindex", "--kb-format", "document", "--kb-path", "data/kb.json"])
+        assert exit_code == 0
+        mock_index.assert_called_once_with(
+            force_reindex=True,
+            kb_format="document",
+            knowledge_base_path="data/kb.json",
+        )
+        captured = capsys.readouterr().out
+        assert "Pengindeksan berhasil!" in captured
+        assert "2" in captured
+
+
+def test_main_explicit_kb_format_without_path(capsys):
+    """Verify --kb-format alone does not inject knowledge_base_path."""
+    mock_result = IndexingResult(
+        collection_name="disuruhsuruh_kb_gemini",
+        embedding_provider="gemini",
+        embedding_model="gemini-embedding-001",
+        embedding_dimensions=3072,
+        faq_entries_count=9,
+        documents_count=9,
+        indexed_records_count=9,
+        batch_size=16,
+        force_reindex=False,
+        success=True,
+        duration_seconds=1.05,
+    )
+    with patch("disuruhsuruh_rag.cli.main.index_knowledge_base", return_value=mock_result) as mock_index:
+        exit_code = main(["--index", "--kb-format", "faq"])
+        assert exit_code == 0
+        mock_index.assert_called_once_with(force_reindex=False, kb_format="faq")
+
+

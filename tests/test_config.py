@@ -2,6 +2,8 @@
 
 import os
 from pathlib import Path
+import pytest
+from pydantic import ValidationError
 from disuruhsuruh_rag.config.settings import PROJECT_ROOT, Settings, get_settings
 
 
@@ -85,3 +87,17 @@ def test_explicit_absolute_and_relative_paths(monkeypatch, tmp_path):
     s_rel = Settings(_env_file=None)
     assert s_rel.chroma_persist_directory == (PROJECT_ROOT / "custom_data" / "chroma").resolve()
     assert s_rel.knowledge_base_path == (PROJECT_ROOT / "custom_data" / "faq.json").resolve()
+
+
+def test_knowledge_base_format_default_and_override(monkeypatch):
+    """Verify knowledge_base_format defaults to 'faq', accepts 'document', and rejects invalid values."""
+    default_settings = Settings(_env_file=None)
+    assert default_settings.knowledge_base_format == "faq"
+    assert default_settings.knowledge_base_path == (PROJECT_ROOT / "data" / "knowledge_base" / "faq.json").resolve()
+
+    monkeypatch.setenv("KNOWLEDGE_BASE_FORMAT", "document")
+    doc_settings = Settings(_env_file=None)
+    assert doc_settings.knowledge_base_format == "document"
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, knowledge_base_format="invalid_format")

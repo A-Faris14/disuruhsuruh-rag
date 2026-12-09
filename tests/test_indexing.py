@@ -1,5 +1,6 @@
 """Comprehensive tests for knowledge base indexing pipeline and safe rebuild."""
 
+import json
 from pathlib import Path
 from unittest.mock import MagicMock
 import pytest
@@ -366,3 +367,197 @@ def test_invalid_batch_size_handling(temp_chroma_store: ChromaVectorStore):
             batch_size=0,
         )
     assert "positive integer" in str(excinfo.value)
+
+
+# ---------------------------------------------------------------------------
+# 13. KnowledgeDocument indexing support & safety checks
+# ---------------------------------------------------------------------------
+def _sample_knowledge_documents_payload() -> list[dict]:
+    return [
+        {
+            "id": "KB001",
+            "title": "Profil DISURUHSURUH",
+            "section": "Profil dan Informasi Umum",
+            "category": "umum",
+            "content": "DISURUHSURUH melayani kebutuhan harian di Samarinda.",
+            "keywords": ["profil", "samarinda"],
+            "source": "business_kb_v1",
+            "domain": "business",
+            "audience": "customer",
+            "status": "official",
+            "version": 1,
+        },
+        {
+            "id": "KB002",
+            "title": "Tarif Antar Motor",
+            "section": "Layanan Antar dan Ambil Barang",
+            "category": "antar_barang",
+            "content": "Tarif pengantaran dihitung berdasarkan jarak penjemputan ke tujuan.",
+            "keywords": ["ongkir", "tarif motor"],
+            "source": "business_kb_v1",
+            "domain": "business",
+            "audience": "customer",
+            "status": "official",
+            "version": 1,
+        },
+    ]
+
+
+def test_index_knowledge_documents_end_to_end(tmp_path: Path, temp_chroma_store: ChromaVectorStore):
+    kb_file = tmp_path / "business_kb.json"
+    kb_file.write_text(json.dumps(_sample_knowledge_documents_payload()), encoding="utf-8")
+
+    captured_texts: list[str] = []
+
+    class CapturingMockProvider(MockEmbeddingProvider):
+        def embed_documents(self, texts):
+            captured_texts.extend(texts)
+            return super().embed_documents(texts)
+
+    provider = CapturingMockProvider(dimensions=32)
+    result = index_knowledge_base(
+        embedding_provider=provider,
+        vector_store=temp_chroma_store,
+        kb_format="document",
+        knowledge_base_path=kb_file,
+    )
+
+    assert result.success is True
+    assert result.faq_entries_count is None
+    assert result.documents_count == 2
+    assert result.indexed_records_count == 2
+
+    assert any("Kata kunci: profil, samarinda" in t for t in captured_texts)
+    assert any("Kata kunci: ongkir, tarif motor" in t for t in captured_texts)
+
+    col = temp_chroma_store.client.get_collection(result.collection_name)
+    records = col.get(include=["documents", "metadatas"])
+    assert set(records["ids"]) == {"KB001", "KB002"}
+    for meta in records["metadatas"]:
+        assert meta["domain"] == "business"
+        assert meta["audience"] == "customer"
+        assert meta["source"] == "business_kb_v1"
+        assert meta["status"] == "official"
+        assert meta["version"] == 1
+
+
+def test_index_knowledge_documents_empty_and_invalid_format_do_not_mutate_store(tmp_path: Path):
+    empty_file = tmp_path / "empty_docs.json"
+    empty_file.write_text("[]", encoding="utf-8")
+
+    mock_store = MagicMock()
+    provider = MockEmbeddingProvider(dimensions=16)
+
+    with pytest.raises(IndexingPipelineError) as exc_empty:
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="document",
+            knowledge_base_path=empty_file,
+        )
+    assert "empty" in str(exc_empty.value).lower()
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()
+
+    with pytest.raises(IndexingPipelineError) as exc_fmt:
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="unknown_format",  # type: ignore[arg-type]
+            knowledge_base_path=empty_file,
+        )
+    assert "Unsupported knowledge base format" in str(exc_fmt.value)
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()
+
+
+def test_index_format_mismatch_fails_before_vector_store_mutation(tmp_path: Path):
+    doc_file = tmp_path / "docs.json"
+    doc_file.write_text(json.dumps(_sample_knowledge_documents_payload()), encoding="utf-8")
+
+    mock_store = MagicMock()
+    provider = MockEmbeddingProvider(dimensions=16)
+
+    # FAQ JSON selected as document format (uses default Settings faq.json)
+    with pytest.raises(IndexingPipelineError):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="document",
+        )
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()
+
+    # Document JSON selected as FAQ format
+    with pytest.raises(IndexingPipelineError):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="faq",
+            knowledge_base_path=doc_file,
+        )
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()
+
+
+def test_index_explicit_path_overrides_settings_and_missing_falls_back(tmp_path: Path, temp_chroma_store: ChromaVectorStore):
+    doc_file = tmp_path / "override_docs.json"
+    doc_file.write_text(json.dumps(_sample_knowledge_documents_payload()), encoding="utf-8")
+
+    custom_settings = Settings(
+        _env_file=None,
+        knowledge_base_format="document",
+        knowledge_base_path=tmp_path / "nonexistent_settings_path.json",
+    )
+    provider = MockEmbeddingProvider(dimensions=16)
+
+    # Explicit path overrides Settings path
+    res = index_knowledge_base(
+        settings=custom_settings,
+        embedding_provider=provider,
+        vector_store=temp_chroma_store,
+        knowledge_base_path=doc_file,
+    )
+    assert res.indexed_records_count == 2
+
+    # Missing explicit path falls back to Settings (fails on nonexistent_settings_path.json)
+    with pytest.raises(IndexingPipelineError) as excinfo:
+        index_knowledge_base(
+            settings=custom_settings,
+            embedding_provider=provider,
+            vector_store=temp_chroma_store,
+        )
+    assert "not found" in str(excinfo.value).lower()
+
+
+def test_force_reindex_document_format_replaces_faq_collection(tmp_path: Path, temp_chroma_store: ChromaVectorStore):
+    provider = MockEmbeddingProvider(dimensions=32)
+
+    # 1. Index default FAQ dataset first
+    faq_res = index_knowledge_base(
+        embedding_provider=provider,
+        vector_store=temp_chroma_store,
+        force_reindex=False,
+    )
+    assert faq_res.faq_entries_count == 9
+
+    # 2. Force-reindex with KnowledgeDocument JSON
+    doc_file = tmp_path / "business_kb.json"
+    doc_file.write_text(json.dumps(_sample_knowledge_documents_payload()), encoding="utf-8")
+
+    doc_res = index_knowledge_base(
+        embedding_provider=provider,
+        vector_store=temp_chroma_store,
+        force_reindex=True,
+        kb_format="document",
+        knowledge_base_path=doc_file,
+    )
+
+    assert doc_res.collection_name == faq_res.collection_name
+    assert doc_res.faq_entries_count is None
+    assert doc_res.documents_count == 2
+    assert doc_res.indexed_records_count == 2
+
+    col = temp_chroma_store.client.get_collection(doc_res.collection_name)
+    records = col.get()
+    assert set(records["ids"]) == {"KB001", "KB002"}

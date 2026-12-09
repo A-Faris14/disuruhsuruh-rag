@@ -12,7 +12,11 @@ class IndexingResult(BaseModel):
     embedding_provider: str = Field(..., description="Active embedding provider name")
     embedding_model: str = Field(..., description="Active embedding model name")
     embedding_dimensions: int = Field(..., gt=0, description="Embedding dimension used")
-    faq_entries_count: int = Field(..., ge=0, description="Number of loaded FAQ entries")
+    faq_entries_count: Optional[int] = Field(
+        default=None,
+        ge=0,
+        description="Number of loaded FAQ entries (None for non-FAQ document formats)",
+    )
     documents_count: int = Field(..., ge=0, description="Number of processed documents")
     indexed_records_count: int = Field(..., ge=0, description="Number of records written to ChromaDB")
     batch_size: int = Field(..., gt=0, description="Batch size used during embedding and upsert")

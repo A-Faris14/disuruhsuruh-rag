@@ -3,18 +3,25 @@
 import logging
 import time
 import uuid
-from typing import List, Optional
+from pathlib import Path
+from typing import List, Literal, Optional, Union
 
 from disuruhsuruh_rag.config.settings import Settings, get_settings
 from disuruhsuruh_rag.document_processing.models import ProcessedDocument
-from disuruhsuruh_rag.document_processing.processor import process_faq_entries
+from disuruhsuruh_rag.document_processing.processor import (
+    process_faq_entries,
+    process_knowledge_documents,
+)
 from disuruhsuruh_rag.embeddings.factory import create_embedding_provider
 from disuruhsuruh_rag.embeddings.models import (
     BaseEmbeddingProvider,
     EmbeddingError,
 )
 from disuruhsuruh_rag.indexing.models import IndexingResult
-from disuruhsuruh_rag.knowledge_base.loader import load_knowledge_base
+from disuruhsuruh_rag.knowledge_base.loader import (
+    load_knowledge_base,
+    load_knowledge_documents,
+)
 from disuruhsuruh_rag.vector_store.base import BaseVectorStore
 from disuruhsuruh_rag.vector_store import collection as collection_module
 from disuruhsuruh_rag.vector_store.factory import create_vector_store
@@ -36,6 +43,8 @@ def index_knowledge_base(
     vector_store: Optional[BaseVectorStore] = None,
     batch_size: int = DEFAULT_INDEXING_BATCH_SIZE,
     force_reindex: bool = False,
+    kb_format: Optional[Literal["faq", "document"]] = None,
+    knowledge_base_path: Optional[Union[Path, str]] = None,
 ) -> IndexingResult:
     """Orchestrate end-to-end indexing of the knowledge base into ChromaDB.
 
@@ -70,6 +79,14 @@ def index_knowledge_base(
     if batch_size <= 0:
         raise IndexingPipelineError(f"batch_size must be a positive integer, got {batch_size}")
 
+    resolved_format = kb_format if kb_format is not None else cfg.knowledge_base_format
+    if resolved_format not in ("faq", "document"):
+        raise IndexingPipelineError(
+            f"Unsupported knowledge base format: {resolved_format!r}. Expected 'faq' or 'document'."
+        )
+
+    resolved_path = Path(knowledge_base_path) if knowledge_base_path is not None else Path(cfg.knowledge_base_path)
+
     # 1. Initialize dependencies
     try:
         provider = embedding_provider or create_embedding_provider(cfg)
@@ -81,20 +98,36 @@ def index_knowledge_base(
     except Exception as e:
         raise IndexingPipelineError(f"Failed to initialize vector store: {e}") from e
 
-    # 2. Load Knowledge Base
-    try:
-        faq_entries, warnings = load_knowledge_base(settings=cfg)
-    except Exception as e:
-        raise IndexingPipelineError(f"Failed to load knowledge base: {e}") from e
+    # 2. Load and process Knowledge Base strictly before any vector store mutation
+    faq_entries_count: Optional[int] = None
+    if resolved_format == "faq":
+        try:
+            faq_entries, warnings = load_knowledge_base(path=resolved_path, settings=cfg)
+        except Exception as e:
+            raise IndexingPipelineError(f"Failed to load knowledge base: {e}") from e
 
-    if not faq_entries:
-        raise IndexingPipelineError("Knowledge base is empty. Nothing to index.")
+        if not faq_entries:
+            raise IndexingPipelineError("Knowledge base is empty. Nothing to index.")
 
-    # 3. Process Documents
-    try:
-        documents: List[ProcessedDocument] = process_faq_entries(faq_entries)
-    except Exception as e:
-        raise IndexingPipelineError(f"Document processing failed: {e}") from e
+        try:
+            documents: List[ProcessedDocument] = process_faq_entries(faq_entries)
+        except Exception as e:
+            raise IndexingPipelineError(f"Document processing failed: {e}") from e
+
+        faq_entries_count = len(faq_entries)
+    else:
+        try:
+            kb_docs = load_knowledge_documents(path=resolved_path)
+        except Exception as e:
+            raise IndexingPipelineError(f"Failed to load knowledge documents: {e}") from e
+
+        if not kb_docs:
+            raise IndexingPipelineError("Knowledge base is empty. Nothing to index.")
+
+        try:
+            documents = process_knowledge_documents(kb_docs)
+        except Exception as e:
+            raise IndexingPipelineError(f"Document processing failed: {e}") from e
 
     if not documents:
         raise IndexingPipelineError("No documents were produced by document processing.")
@@ -206,7 +239,7 @@ def index_knowledge_base(
         embedding_provider=provider.provider_name,
         embedding_model=provider.model_name,
         embedding_dimensions=provider.dimensions,
-        faq_entries_count=len(faq_entries),
+        faq_entries_count=faq_entries_count,
         documents_count=len(documents),
         indexed_records_count=total_indexed,
         batch_size=batch_size,
