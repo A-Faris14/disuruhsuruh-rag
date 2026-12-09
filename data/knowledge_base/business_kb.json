@@ -1,0 +1,296 @@
+[
+  {
+    "id": "BIZ-001",
+    "title": "Profil Bisnis dan Informasi Umum DISURUHSURUH",
+    "section": "Profil Bisnis dan Informasi Umum",
+    "category": "business_profile",
+    "content": "DISURUHSURUH adalah penyedia layanan jasa serba bisa yang berbasis di Samarinda, Kalimantan Timur, dan telah beroperasi sekitar dua tahun. Layanan DISURUHSURUH ditujukan bagi masyarakat umum, khususnya kalangan anak muda, untuk membantu berbagai kebutuhan harian seperti pengantaran barang, titip beli, layanan pickup, bersih-bersih, hingga cuci tandon. Wilayah layanan utama DISURUHSURUH adalah area Samarinda; permintaan layanan di luar wilayah utama dapat dikonsultasikan terlebih dahulu dengan admin dan biayanya dapat berbeda. Pemesanan layanan dapat dilakukan melalui website, WhatsApp, atau Instagram. Kontak WhatsApp resmi admin DISURUHSURUH adalah 082253332220. Jam operasional layanan adalah pukul 08.00–22.00 WITA. Karena jam operasional dan ketersediaan layanan dapat berubah, pelanggan disarankan untuk mengonfirmasinya kepada admin.\n\nInformasi ini dapat berubah sewaktu-waktu. Untuk memastikan informasi terbaru, silakan hubungi admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "profil disuruhsuruh",
+      "tentang disuruhsuruh",
+      "samarinda",
+      "jam operasional",
+      "cara pesan",
+      "kontak admin",
+      "whatsapp",
+      "website",
+      "instagram",
+      "area layanan"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-002",
+    "title": "Deskripsi Layanan Antar dan Ambil Barang Motor",
+    "section": "Layanan Antar dan Ambil Barang Motor",
+    "category": "delivery",
+    "content": "DISURUHSURUH menyediakan layanan pengantaran dan pengambilan barang menggunakan sepeda motor. Besaran biaya layanan ini dapat bergantung pada beberapa faktor, yaitu jarak tempuh perjalanan, adanya titik pengantaran atau pengambilan tambahan, waktu tunggu di lokasi, permintaan mendesak (urgent), ukuran atau bobot barang yang besar atau berat selama masih aman diangkut menggunakan motor, serta layanan pada jam malam. Untuk barang yang berisiko tidak aman atau tidak sesuai diangkut dengan sepeda motor, pelanggan wajib mendiskusikannya terlebih dahulu dengan admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "antar barang motor",
+      "ambil barang",
+      "kurir motor",
+      "pengantaran",
+      "penjemputan",
+      "kirim paket",
+      "barang besar",
+      "layanan malam",
+      "urgent"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-003",
+    "title": "Tarif Layanan Antar dan Ambil Barang Motor",
+    "section": "Layanan Antar dan Ambil Barang Motor",
+    "category": "delivery_pricing",
+    "content": "Tarif dasar berdasarkan jarak untuk layanan Antar dan Ambil Barang Motor adalah sebagai berikut: 0–3 km Rp15.000; 4 km Rp17.000; 5 km Rp19.000; 6 km Rp21.000; 7 km Rp23.000; 8 km Rp25.000; 9 km Rp27.000; 10 km Rp29.000; dan di atas 10 km dikenakan tambahan Rp2.000 per km. Ketentuan biaya tambahan yang berlaku meliputi: titik tambahan Rp5.000 per titik; waktu tunggu 0–10 menit gratis; waktu tunggu 11–30 menit tambahan Rp5.000; waktu tunggu 31–60 menit tambahan Rp10.000; waktu tunggu di atas 60 menit tambahan Rp10.000 untuk setiap 30 menit berikutnya; permintaan mendesak (urgent) tambahan Rp5.000–Rp10.000; barang besar atau berat yang masih aman diangkut motor tambahan Rp5.000–Rp20.000; serta layanan malam antara pukul 22.00 hingga 06.00 tambahan Rp5.000–Rp10.000. Pengenaan biaya layanan malam tidak menjamin ketersediaan layanan di luar jam operasional. Ketersediaan pesanan pada waktu tersebut harus dikonfirmasi terlebih dahulu kepada admin DISURUHSURUH. Lokasi basecamp hanya menentukan tim yang menangani pesanan dan bukan merupakan komponen biaya antar motor. Aturan pembulatan jarak kilometer pecahan tidak ditetapkan dalam ketentuan ini dan perlu dikonfirmasi kepada admin.\n\nInformasi harga tersebut merupakan acuan berdasarkan ketentuan layanan yang tersedia dan belum tentu menjadi harga akhir. Biaya dapat berubah sesuai kondisi dan kebutuhan pesanan. Untuk memastikan tarif terbaru dan total biaya, silakan konfirmasi langsung kepada admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "tarif antar barang",
+      "ongkir motor",
+      "biaya kurir",
+      "harga antar motor",
+      "biaya tunggu",
+      "titik tambahan",
+      "tarif malam",
+      "tarif urgent"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-004",
+    "title": "Deskripsi Layanan Titip Beli",
+    "section": "Layanan Titip Beli",
+    "category": "shopping",
+    "content": "DISURUHSURUH menyediakan layanan Titip Beli untuk membantu pelanggan membeli berbagai barang sesuai instruksi pesanan. Cakupan layanan ini meliputi pembelian sederhana di satu lokasi, pembelian beberapa item atau pencarian produk, hingga pembelian kompleks yang melibatkan beberapa toko. Dalam layanan Titip Beli, biaya jasa dibedakan secara terpisah dari harga barang sebenarnya dan ongkos kirim. Pelanggan membayar harga barang sesuai harga pembelian aktual di toko.",
+    "keywords": [
+      "titip beli",
+      "jastip",
+      "belanja",
+      "beli barang",
+      "pencarian produk",
+      "multi toko",
+      "harga barang aktual"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-005",
+    "title": "Tarif Layanan Titip Beli",
+    "section": "Layanan Titip Beli",
+    "category": "shopping_pricing",
+    "content": "Biaya jasa untuk layanan Titip Beli ditentukan berdasarkan tingkat kerumitan pesanan: pembelian sederhana di satu lokasi dikenakan biaya jasa Rp5.000; pembelian beberapa item atau pencarian produk dikenakan biaya jasa Rp10.000; dan pembelian kompleks atau di beberapa toko dikenakan biaya jasa mulai dari Rp15.000. Harga barang yang dibeli ditagihkan secara terpisah sesuai harga pembelian aktual, dan biaya pengantaran (ongkos kirim) juga dihitung secara terpisah dari biaya jasa titip beli.\n\nInformasi harga tersebut merupakan acuan berdasarkan ketentuan layanan yang tersedia dan belum tentu menjadi harga akhir. Biaya dapat berubah sesuai kondisi dan kebutuhan pesanan. Untuk memastikan tarif terbaru dan total biaya, silakan konfirmasi langsung kepada admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "tarif titip beli",
+      "biaya jastip",
+      "harga titip beli",
+      "biaya jasa belanja",
+      "ongkos kirim titip beli"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-006",
+    "title": "Deskripsi Layanan Pickup",
+    "section": "Layanan Pickup",
+    "category": "pickup",
+    "content": "DISURUHSURUH menyediakan layanan angkutan Pickup yang terdiri atas kendaraan pickup dan pengemudi (driver). Tarif dasar layanan Pickup sudah mencakup kendaraan, driver, satu titik muat, dan satu titik bongkar. Tarif dasar tidak mencakup tenaga helper, bantuan driver untuk mengangkat barang, titik tambahan, waktu tunggu, biaya parkir, biaya tol, maupun penanganan khusus. Pelanggan perlu menjelaskan detail barang yang akan diangkut, lokasi penjemputan dan tujuan, serta kebutuhan bantuan angkat kepada admin agar cakupan layanan dan estimasi harga dapat dikonfirmasi sebelum pelaksanaan.",
+    "keywords": [
+      "layanan pickup",
+      "sewa pickup",
+      "mobil pickup",
+      "angkutan barang",
+      "driver",
+      "helper",
+      "muat bongkar"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-007",
+    "title": "Tarif Layanan Pickup",
+    "section": "Layanan Pickup",
+    "category": "pickup_pricing",
+    "content": "Tarif dasar berdasarkan jarak untuk layanan Pickup adalah sebagai berikut: 0–3 km Rp175.000; 4 km Rp185.000; 5 km Rp195.000; 6 km Rp205.000; 7 km Rp215.000; 8 km Rp225.000; 9 km Rp235.000; 10 km Rp245.000; 11 km Rp255.000; 12 km Rp265.000; 13 km Rp275.000; 14 km Rp285.000; 15 km Rp295.000; dan di atas 15 km dikenakan tambahan Rp10.000 per km. Biaya tambahan yang berlaku meliputi: jasa helper Rp60.000 per jam per orang; bantuan driver untuk mengangkat barang Rp60.000 per jam; titik tambahan Rp25.000; waktu tunggu di atas 30 menit tambahan Rp25.000 untuk setiap 30 menit; serta layanan malam atau permintaan urgent tambahan Rp25.000–Rp50.000. Pengenaan biaya layanan malam tidak menjamin ketersediaan layanan di luar jam operasional. Ketersediaan pesanan pada waktu tersebut harus dikonfirmasi terlebih dahulu kepada admin DISURUHSURUH. Biaya parkir, tol, dan penanganan khusus tidak termasuk dalam harga dasar. Aturan pembulatan jarak kilometer pecahan tidak ditetapkan dan harus dikonfirmasi kepada admin.\n\nInformasi harga tersebut merupakan acuan berdasarkan ketentuan layanan yang tersedia dan belum tentu menjadi harga akhir. Biaya dapat berubah sesuai kondisi dan kebutuhan pesanan. Untuk memastikan tarif terbaru dan total biaya, silakan konfirmasi langsung kepada admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "tarif pickup",
+      "harga sewa pickup",
+      "biaya helper",
+      "ongkos pickup",
+      "driver angkat barang",
+      "parkir tol pickup"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-008",
+    "title": "Deskripsi Layanan Cleaning",
+    "section": "Layanan Cleaning",
+    "category": "cleaning",
+    "content": "DISURUHSURUH menyediakan layanan kebersihan (Cleaning) dalam tiga kategori: (1) Light Cleaning, mencakup menyapu, vacuuming, mengepel, mengelap permukaan, merapikan area, dan pembersihan debu ringan; (2) General Cleaning, mencakup pembersihan lebih detail pada toilet, dapur, kaca yang terjangkau, dan noda ringan; serta (3) Heavy Cleaning, mencakup pembersihan kerak, lumut, minyak berat, kondisi sangat kotor, dan penanganan khusus. Peralatan dan bahan pembersih standar disediakan oleh tim. Durasi minimum layanan Cleaning adalah 2 jam. Sebelum memesan, pelanggan wajib mengirimkan video area yang akan dibersihkan agar tim dapat menilai kondisi pekerjaan. Apabila kondisi aktual di lokasi berbeda dari informasi awal, harga dapat berubah setelah dikonfirmasi terlebih dahulu dengan pelanggan.",
+    "keywords": [
+      "layanan cleaning",
+      "bersih-bersih",
+      "light cleaning",
+      "general cleaning",
+      "heavy cleaning",
+      "alat pembersih",
+      "video area",
+      "durasi minimum"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-009",
+    "title": "Tarif Layanan Cleaning dan Biaya Transportasi",
+    "section": "Layanan Cleaning",
+    "category": "cleaning_pricing",
+    "content": "Tarif layanan Cleaning berdasarkan kategori adalah: Light Cleaning Rp60.000 per orang per jam; General Cleaning Rp75.000 per orang per jam; dan Heavy Cleaning mulai dari Rp90.000 per orang per jam atau Rp15.000–Rp30.000 per m² untuk kondisi kerak, lumut, minyak berat, kotoran ekstrem, atau penanganan khusus. Pemilihan metode perhitungan Heavy Cleaning (per jam atau per m²) bergantung pada kondisi pekerjaan dan harus dikonfirmasi dengan admin. Durasi minimum pemesanan layanan Cleaning adalah 2 jam. Selain tarif layanan, berlaku biaya transportasi tim dari basecamp berdasarkan jarak: 0–5 km Rp20.000; di atas 5–10 km Rp30.000; di atas 10–15 km Rp40.000; di atas 15–20 km Rp50.000; dan di atas 20 km menyesuaikan serta harus dikonfirmasi dengan admin. Peralatan dan bahan pembersih standar sudah disediakan, dan pelanggan wajib mengirimkan video area yang akan dibersihkan sebelum memesan.\n\nInformasi harga tersebut merupakan acuan berdasarkan ketentuan layanan yang tersedia dan belum tentu menjadi harga akhir. Biaya dapat berubah sesuai kondisi dan kebutuhan pesanan. Untuk memastikan tarif terbaru dan total biaya, silakan konfirmasi langsung kepada admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "tarif cleaning",
+      "harga bersih-bersih",
+      "biaya transportasi cleaning",
+      "light cleaning",
+      "general cleaning",
+      "heavy cleaning",
+      "tarif per meter persegi"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-010",
+    "title": "Deskripsi Layanan Cuci Tandon",
+    "section": "Layanan Cuci Tandon",
+    "category": "tank_cleaning",
+    "content": "DISURUHSURUH menyediakan layanan Cuci Tandon (pembersihan tangki air) yang mencakup pengurasan air, pembersihan endapan atau sedimen, penyikatan menyeluruh (deep scrubbing), perawatan tandon, dan pembilasan akhir. Harga dasar layanan berlaku untuk kondisi tandon dengan tingkat kotor normal hingga sedang. Kondisi kotor berat atau ekstrem dapat dikenakan biaya tambahan atau memerlukan survei terlebih dahulu. Biaya transportasi tidak termasuk dalam harga dasar Cuci Tandon dan harus dikonfirmasi secara terpisah kepada admin DISURUHSURUH.",
+    "keywords": [
+      "cuci tandon",
+      "bersih tandon",
+      "tangki air",
+      "kuras tandon",
+      "sedimen",
+      "deep scrubbing",
+      "survei tandon"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-011",
+    "title": "Tarif Layanan Cuci Tandon",
+    "section": "Layanan Cuci Tandon",
+    "category": "tank_cleaning_pricing",
+    "content": "Tarif dasar layanan Cuci Tandon berdasarkan kapasitas tangki adalah: 250–500 L Rp150.000; 600–1.000 L Rp200.000; 1.100–1.500 L Rp250.000; 1.600–2.000 L Rp300.000; 2.100–3.000 L Rp400.000; dan di atas 3.000 L memerlukan survei serta penawaran khusus. Penyesuaian berdasarkan tingkat kondisi tandon meliputi: Level 1 (kondisi normal, berlaku harga standar); Level 2 (kotor berat, tambahan Rp50.000–Rp100.000 per unit); dan Level 3 (kondisi ekstrem, memerlukan survei dan penetapan harga khusus). Harga dasar tersebut belum termasuk biaya transportasi, dan tidak ada tarif baku untuk kapasitas yang tidak tercantum dalam daftar.\n\nInformasi harga tersebut merupakan acuan berdasarkan ketentuan layanan yang tersedia dan belum tentu menjadi harga akhir. Biaya dapat berubah sesuai kondisi dan kebutuhan pesanan. Untuk memastikan tarif terbaru dan total biaya, silakan konfirmasi langsung kepada admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "tarif cuci tandon",
+      "harga cuci tandon",
+      "kapasitas tandon",
+      "biaya tandon",
+      "level kondisi tandon",
+      "survei tandon"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-012",
+    "title": "Kebijakan Harga dan Biaya Tambahan",
+    "section": "Kebijakan Harga dan Biaya Tambahan",
+    "category": "pricing_policy",
+    "content": "Harga yang disampaikan sebelum pekerjaan dilakukan merupakan estimasi awal dan bukan harga akhir yang dijamin. Biaya akhir dapat bergantung pada jarak aktual, kondisi lapangan sebenarnya, cakupan pekerjaan, waktu tunggu, titik tambahan, kebutuhan helper, serta permintaan khusus lainnya. Komponen biaya jasa, biaya transportasi, harga pembelian barang, dan biaya tambahan selalu dibedakan secara jelas. Setiap perubahan harga wajib dikomunikasikan kepada pelanggan, dan persetujuan pelanggan harus diperoleh sebelum pekerjaan tambahan dilakukan. Tagihan akhir mencerminkan pekerjaan serta biaya aktual yang telah dikomunikasikan dan dikonfirmasi bersama pelanggan.\n\nInformasi harga tersebut merupakan acuan berdasarkan ketentuan layanan yang tersedia dan belum tentu menjadi harga akhir. Biaya dapat berubah sesuai kondisi dan kebutuhan pesanan. Untuk memastikan tarif terbaru dan total biaya, silakan konfirmasi langsung kepada admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "kebijakan harga",
+      "estimasi harga",
+      "biaya tambahan",
+      "persetujuan pelanggan",
+      "tagihan akhir",
+      "perubahan harga"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-013",
+    "title": "Perubahan Pesanan, Pembatalan, dan Keluhan Pelanggan",
+    "section": "Kebijakan Pesanan dan Layanan Pelanggan",
+    "category": "customer_policy",
+    "content": "Setiap perubahan pesanan memerlukan konfirmasi kepada admin terlebih dahulu karena perubahan cakupan pekerjaan, lokasi, kondisi lapangan, atau kebutuhan layanan dapat memengaruhi total harga. Ketentuan biaya pembatalan tidak ditetapkan sebagai satu nominal tetap; pelanggan wajib menghubungi admin untuk mengonfirmasi ketentuan pembatalan yang berlaku pada pesanannya. Apabila terdapat keluhan pelanggan, keluhan tersebut akan dicatat oleh admin untuk bahan evaluasi tim DISURUHSURUH. Untuk perubahan pesanan, konfirmasi pembatalan, atau penyampaian keluhan, silakan hubungi WhatsApp admin DISURUHSURUH di 082253332220.",
+    "keywords": [
+      "perubahan pesanan",
+      "pembatalan pesanan",
+      "biaya pembatalan",
+      "keluhan pelanggan",
+      "komplain",
+      "kebijakan pembatalan"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "BIZ-014",
+    "title": "Informasi yang Memerlukan Konfirmasi Admin",
+    "section": "Eskalasi dan Konfirmasi Admin",
+    "category": "customer_support",
+    "content": "Informasi yang tidak tersedia secara eksplisit dalam sumber resmi DISURUHSURUH tidak boleh ditebak dan harus dikonfirmasi langsung kepada admin melalui WhatsApp 082253332220. Hal-hal yang wajib dirujuk ke admin meliputi: perhitungan jarak kilometer pecahan; perhitungan waktu tunggu di luar rentang yang tercantum; kriteria pasti pengenaan biaya layanan urgent; cakupan rute layanan Pickup dan kebutuhan penanganan khusus; pemilihan metode tarif Heavy Cleaning per jam atau per m²; kapasitas atau kondisi tandon air yang tidak tercantum; biaya transportasi untuk layanan Cuci Tandon; ketersediaan layanan di luar jam operasional normal; ketentuan biaya pembatalan pesanan; serta detail lain yang belum ditetapkan secara eksplisit dalam knowledge base ini.\n\nInformasi ini dapat berubah sewaktu-waktu. Untuk memastikan informasi terbaru, silakan hubungi admin DISURUHSURUH melalui WhatsApp 082253332220.",
+    "keywords": [
+      "konfirmasi admin",
+      "whatsapp admin",
+      "082253332220",
+      "informasi tidak tersedia",
+      "eskalasi admin",
+      "ketentuan khusus"
+    ],
+    "source": "Business Knowledge Base v1.0",
+    "domain": "business_services",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  }
+]
