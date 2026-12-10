@@ -6,7 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from disuruhsuruh_rag.api.main import create_app
-from disuruhsuruh_rag.api.models import MAX_QUERY_LENGTH, ReadinessState
+from disuruhsuruh_rag.api.models import (
+    MAX_QUERY_LENGTH,
+    ChatResponse,
+    ReadinessState,
+    _strip_public_citations,
+)
 from disuruhsuruh_rag.embeddings.models import EmbeddingProviderError
 from disuruhsuruh_rag.llm.exceptions import LLMAuthenticationError, LLMProviderError
 from disuruhsuruh_rag.rag.exceptions import (
@@ -494,3 +499,98 @@ def test_api_logging_captured_by_pytest_caplog(caplog, monkeypatch):
         pkg_logger.handlers[:] = original_handlers
         pkg_logger.setLevel(original_level)
         pkg_logger.propagate = original_propagate
+
+
+# ---------------------------------------------------------------------------
+# 6. Public Citation Sanitization
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("raw_text", "expected_text"),
+    [
+        (
+            "Tarif antar motor 5 km adalah Rp19.000 [BIZ-007].",
+            "Tarif antar motor 5 km adalah Rp19.000.",
+        ),
+        (
+            "Ikuti panduan pemesanan pada website [WEB-003].",
+            "Ikuti panduan pemesanan pada website.",
+        ),
+        (
+            "Tarif Light Cleaning Rp60.000 per jam [ BIZ-009 ].",
+            "Tarif Light Cleaning Rp60.000 per jam.",
+        ),
+        (
+            "Estimasi website dihitung otomatis【WEB-009】.",
+            "Estimasi website dihitung otomatis.",
+        ),
+        (
+            "Jam kerja 08.00–22.00 WITA [FAQ001], pelacakan /track [FAQWEB-010], pembatalan [FAQ BIZ-013].",
+            "Jam kerja 08.00–22.00 WITA, pelacakan /track, pembatalan.",
+        ),
+        (
+            "Layanan utama ([WEB-001]) meliputi Titip Beli (lihat [BIZ-004]) dan Cleaning (Referensi: [BIZ-009]).",
+            "Layanan utama meliputi Titip Beli dan Cleaning.",
+        ),
+        (
+            "Biaya terpisah\u202f[BIZ-004][BIZ-005], dan dapat berubah (lihat [WEB-001] dan [BIZ-001]).",
+            "Biaya terpisah, dan dapat berubah.",
+        ),
+    ],
+)
+def test_strip_public_citations_variants(raw_text, expected_text):
+    assert _strip_public_citations(raw_text) == expected_text
+
+
+def test_strip_public_citations_preserves_markdown_links_and_non_citation_text():
+    raw_answer = (
+        "Berikut alur pemesanan **Antar Barang** ([WEB-004]):\n\n"
+        "1. Buka [formulir pemesanan](/order) (tanpa akun [1]).\n"
+        "2. Pilih kendaraan:\n"
+        "   - **Motor**: Standar atau Berat [BIZ-002]\n"
+        "   - **Mobil Pickup**: (minimum 2 jam bila butuh helper) 【BIZ-007】\n\n"
+        "[Catatan] Harga acuan [lihat panduan](https://example.com) dapat berubah."
+    )
+    expected_answer = (
+        "Berikut alur pemesanan **Antar Barang**:\n\n"
+        "1. Buka [formulir pemesanan](/order) (tanpa akun [1]).\n"
+        "2. Pilih kendaraan:\n"
+        "   - **Motor**: Standar atau Berat\n"
+        "   - **Mobil Pickup**: (minimum 2 jam bila butuh helper)\n\n"
+        "[Catatan] Harga acuan [lihat panduan](https://example.com) dapat berubah."
+    )
+
+    assert _strip_public_citations(raw_answer) == expected_answer
+
+
+def test_chat_response_strips_citations_without_mutating_rag_response_or_sources(monkeypatch):
+    monkeypatch.setenv("API_BEARER_TOKEN", TEST_BEARER_TOKEN)
+    raw_rag = make_rag_response(query="Bagaimana ketentuan layanan?")
+    original_raw_answer = (
+        "Tarif dasar Rp19.000 [BIZ-003], langkah website ([WEB-003]), "
+        "pembatalan [FAQ BIZ-013], dan estimasi【WEB-009】."
+    )
+    raw_rag.answer = original_raw_answer
+    mock_pipeline = make_mock_pipeline(raw_rag)
+
+    projected = ChatResponse.from_rag_response(raw_rag)
+    assert raw_rag.answer == original_raw_answer
+    assert raw_rag.sources[0].document_id == "FAQ001"
+    assert projected.answer == "Tarif dasar Rp19.000, langkah website, pembatalan, dan estimasi."
+    assert len(projected.sources) == 1
+    assert projected.sources[0].model_dump() == {"category": "layanan", "rank": 1, "similarity": 0.95}
+
+    with patch("disuruhsuruh_rag.api.lifespan.initialize_rag_pipeline", return_value=mock_pipeline):
+        app = create_app()
+        with TestClient(app) as client:
+            resp = client.post(
+                "/chat",
+                json={"query": "Bagaimana ketentuan layanan?"},
+                headers={"Authorization": f"Bearer {TEST_BEARER_TOKEN}"},
+            )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["answer"] == "Tarif dasar Rp19.000, langkah website, pembatalan, dan estimasi."
+    assert data["sources"] == [{"category": "layanan", "rank": 1, "similarity": 0.95}]
+    for marker in ("BIZ-003", "WEB-003", "FAQ BIZ-013", "WEB-009", "FAQ001"):
+        assert marker not in resp.text

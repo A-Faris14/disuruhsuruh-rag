@@ -1,5 +1,6 @@
 """Public Pydantic schemas and readiness state for API v1."""
 
+import re
 from enum import Enum
 from typing import List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -7,6 +8,43 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from disuruhsuruh_rag.rag.models import RAGResponse, ResponseStatus
 
 MAX_QUERY_LENGTH = 1000
+
+_INTERNAL_DOC_ID_PATTERN = r"(?:FAQ[ \t\u202f\xa0]*)?(?:BIZ-\d+|WEB-\d+|FAQ-?\d+)"
+_CITATION_TOKEN_PATTERN = (
+    rf"(?:\[[ \t\u202f\xa0]*{_INTERNAL_DOC_ID_PATTERN}[ \t\u202f\xa0]*\](?!\()"
+    rf"|【[ \t\u202f\xa0]*{_INTERNAL_DOC_ID_PATTERN}[ \t\u202f\xa0]*】)"
+)
+_CITATION_RE = re.compile(_CITATION_TOKEN_PATTERN, re.IGNORECASE)
+_PAREN_CITATION_WRAPPER_RE = re.compile(
+    rf"\([ \t\u202f\xa0]*(?:(?:lihat|referensi|sumber)[ \t\u202f\xa0]*:?[ \t\u202f\xa0]*)?"
+    rf"{_CITATION_TOKEN_PATTERN}(?:[ \t\u202f\xa0]*(?:,|dan|&)[ \t\u202f\xa0]*{_CITATION_TOKEN_PATTERN})*"
+    rf"[ \t\u202f\xa0]*\)",
+    re.IGNORECASE,
+)
+
+
+def _strip_public_citations(text: str) -> str:
+    """Remove internal document-ID citation markers from customer-facing answer text."""
+    if not text:
+        return text
+
+    cleaned = _PAREN_CITATION_WRAPPER_RE.sub("", text)
+    cleaned = _CITATION_RE.sub("", cleaned)
+
+    normalized_lines: List[str] = []
+    for line in cleaned.splitlines():
+        if not line.strip():
+            normalized_lines.append("")
+            continue
+        leading_len = len(line) - len(line.lstrip(" \t"))
+        leading = line[:leading_len]
+        body = line[leading_len:].strip(" \t\u202f\xa0")
+        body = re.sub(r"[ \t\u202f\xa0]{2,}", " ", body)
+        body = re.sub(r"[ \t\u202f\xa0]+([.,:;!?])", r"\1", body)
+        body = re.sub(r",[ \t\u202f\xa0]*([.!?])", r"\1", body)
+        normalized_lines.append(f"{leading}{body}" if body else "")
+
+    return "\n".join(normalized_lines).strip()
 
 
 class ReadinessState(str, Enum):
@@ -79,7 +117,7 @@ class ChatResponse(BaseModel):
         ]
         return cls(
             query=rag_response.query,
-            answer=rag_response.answer,
+            answer=_strip_public_citations(rag_response.answer),
             status=rag_response.status,
             sources=public_sources,
         )
