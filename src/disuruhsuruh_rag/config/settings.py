@@ -195,7 +195,7 @@ class Settings(BaseSettings):
         description="Temperature for generation (0.0 for deterministic answers)",
     )
     llm_max_tokens: int = Field(
-        default=512,
+        default=1536,
         ge=1,
         description="Maximum token count for LLM response",
     )

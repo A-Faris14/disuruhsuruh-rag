@@ -674,6 +674,32 @@ def test_groq_default_model_and_override():
         assert p_factory_global.model_name == "global-override-model"
 
 
+def test_groq_receives_configured_max_tokens(monkeypatch):
+    """Verify default (1536) and env-overridden llm_max_tokens reach Groq requests."""
+    with patch("groq.Groq") as mock_groq_cls:
+        mock_client = MagicMock()
+        mock_groq_cls.return_value = mock_client
+
+        mock_choice = MagicMock()
+        mock_choice.message.content = "Jawaban mock"
+        mock_choice.finish_reason = "stop"
+        mock_response = MagicMock()
+        mock_response.choices = [mock_choice]
+        mock_response.usage = None
+        mock_client.chat.completions.create.return_value = mock_response
+
+        default_settings = Settings(_env_file=None, groq_api_key="mock-key")
+        provider_default = create_llm_provider(settings=default_settings, provider_name="groq")
+        provider_default.generate_response("Pertanyaan uji")
+        assert mock_client.chat.completions.create.call_args.kwargs["max_tokens"] == 1536
+
+        monkeypatch.setenv("LLM_MAX_TOKENS", "2048")
+        override_settings = Settings(_env_file=None, groq_api_key="mock-key")
+        provider_override = create_llm_provider(settings=override_settings, provider_name="groq")
+        provider_override.generate_response("Pertanyaan uji")
+        assert mock_client.chat.completions.create.call_args.kwargs["max_tokens"] == 2048
+
+
 # ---------------------------------------------------------------------------
 # 7. Independence of Embedding and LLM Settings
 # ---------------------------------------------------------------------------

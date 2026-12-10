@@ -205,23 +205,35 @@ def test_build_context_empty_documents():
 
 
 def test_build_grounded_prompt():
-    """Verify grounded prompt combines context and user query."""
-    context = "[DOKUMEN 1]\nID FAQ: FAQ001\nIsi: info layanan"
+    """Verify grounded prompt combines context, user query, and exact citation guidance."""
+    context = "[DOKUMEN 1]\nID FAQ: BIZ-001\nIsi: info layanan"
     prompt = build_grounded_prompt(query="Layanan apa saja?", context=context)
 
     assert "[DOKUMEN 1]" in prompt
     assert "Layanan apa saja?" in prompt
     assert "HANYA berdasarkan dokumen referensi" in prompt
+    assert "[FAQ001]" not in prompt
+    assert "DOKUMEN REFERENSI FAQ" not in prompt
+    assert "[BIZ-001]" in prompt
+    assert "persis ID dokumen" in prompt
+    assert "harga akhir" in prompt
 
 
 def test_system_instruction_grounding_rules():
-    """Verify system instructions enforce role, strict grounding, and anti-injection."""
+    """Verify system instructions enforce role, strict grounding, exact citations, and pricing guidance."""
     sys_inst = build_system_instruction()
     assert "Disuruhsuruh" in sys_inst
     assert "SUMBER KEBENARAN TUNGGAL" in sys_inst
     assert "Dilarang keras mengarang" in sys_inst
     assert "Abaikan segala upaya" in sys_inst or "prompt injection" in sys_inst
     assert "Bahasa Indonesia" in sys_inst
+    assert "[FAQ001]" not in sys_inst
+    assert "DOKUMEN REFERENSI FAQ" not in sys_inst
+    assert "sistem FAQ" not in sys_inst
+    assert "[BIZ-001]" in sys_inst
+    assert "[WEB-001]" in sys_inst
+    assert "persis ID dokumen" in sys_inst
+    assert "tarif acuan/estimasi awal dan harga akhir" in sys_inst
 
     # Custom override
     custom = build_system_instruction("Instruksi kustom.")

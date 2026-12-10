@@ -16,6 +16,7 @@ def test_default_settings():
     assert settings.retrieval_top_k == 3
     assert settings.retrieval_similarity_threshold is None
     assert settings.llm_temperature == 0.0
+    assert settings.llm_max_tokens == 1536
     assert settings.chroma_collection_name == "disuruhsuruh_kb"
     assert isinstance(settings.chroma_persist_directory, Path)
 
@@ -30,12 +31,14 @@ def test_custom_env_override(monkeypatch):
     monkeypatch.setenv("GROQ_LLM_MODEL", "custom-groq-model")
     monkeypatch.setenv("GEMINI_LLM_MODEL", "custom-gemini-model")
     monkeypatch.setenv("OPENAI_LLM_MODEL", "custom-openai-model")
+    monkeypatch.setenv("LLM_MAX_TOKENS", "2048")
 
     settings = Settings()
     assert settings.embedding_provider == "openai"
     assert settings.llm_provider == "groq"
     assert settings.retrieval_top_k == 5
     assert settings.retrieval_similarity_threshold == 0.85
+    assert settings.llm_max_tokens == 2048
     assert settings.groq_api_key == "mock-groq-key"
     assert settings.groq_llm_model == "custom-groq-model"
     assert settings.get_effective_llm_model() == "custom-groq-model"
