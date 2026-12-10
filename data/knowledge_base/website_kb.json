@@ -1,0 +1,301 @@
+[
+  {
+    "id": "WEB-001",
+    "title": "Gambaran Umum Website DISURUHSURUH",
+    "section": "Pengenalan Website",
+    "category": "website_overview",
+    "content": "Website DISURUHSURUH memungkinkan pelanggan memesan layanan langsung melalui browser tanpa perlu membuat akun atau memasang aplikasi. Terdapat empat layanan utama yang dapat dipesan melalui website, yaitu Antar Barang, Titip Beli, Cleaning Rumah & Kos, dan Cleaning Tandon. Pada halaman publik website juga tersedia widget tanya jawab bernama Aidis untuk membantu menjawab pertanyaan pelanggan. Riwayat percakapan pada widget Aidis bersifat sementara dan tidak tersimpan setelah halaman dimuat ulang.",
+    "keywords": [
+      "website disuruhsuruh",
+      "pesan tanpa akun",
+      "browser",
+      "widget aidis",
+      "layanan website",
+      "riwayat chat"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-002",
+    "title": "Navigasi dan Halaman Website",
+    "section": "Navigasi Website",
+    "category": "website_navigation",
+    "content": "Website DISURUHSURUH menyediakan tiga halaman utama bagi pelanggan: halaman beranda di alamat `/`, halaman formulir pemesanan di `/order`, dan halaman pelacakan pesanan di `/track/<nomor-resi>`. Pelanggan dapat memulai pemesanan dari beranda atau langsung membuka halaman `/order`, serta memantau perkembangan pesanan melalui halaman pelacakan menggunakan nomor resi. Selain halaman pelanggan, terdapat halaman internal seperti Portal Admin (`/admin`) dan Portal Mitra (`/mitra`) yang khusus digunakan oleh tim internal untuk mengelola dan menindaklanjuti pesanan sehingga tidak ditujukan untuk penggunaan pelanggan.",
+    "keywords": [
+      "halaman website",
+      "beranda",
+      "halaman order",
+      "halaman tracking",
+      "navigasi",
+      "portal internal"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-003",
+    "title": "Panduan Umum Pemesanan",
+    "section": "Alur Pemesanan Website",
+    "category": "website_order_flow",
+    "content": "Semua layanan di website menggunakan tiga tahap utama: memilih layanan, menentukan lokasi, dan mengisi rincian pesanan. Alur lengkapnya adalah: (1) pelanggan memilih layanan yang diinginkan lalu menekan tombol \"Lanjut ke Lokasi\"; (2) pelanggan menentukan lokasi pada peta melalui pencarian alamat, pilihan titik populer, atau penandaan pin langsung di peta; (3) pelanggan mengisi rincian layanan, nama lengkap, dan nomor WhatsApp; (4) pelanggan meninjau estimasi harga dan memilih metode pembayaran Tunai (COD) atau QRIS Digital; dan (5) pelanggan menekan \"Konfirmasi & Buat Pesanan\". Jika berhasil, website langsung membuka halaman pelacakan dan menampilkan nomor resi dengan status awal \"Menunggu Konfirmasi Admin\". Tidak ada konfirmasi otomatis melalui WhatsApp, SMS, atau email pada alur publik; tombol WhatsApp di halaman hanya menyiapkan pesan berisi nomor resi yang tetap harus dikirim sendiri oleh pelanggan.",
+    "keywords": [
+      "cara pesan website",
+      "alur pemesanan",
+      "lanjut ke lokasi",
+      "konfirmasi pesanan",
+      "nomor resi",
+      "tombol whatsapp"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-004",
+    "title": "Panduan Pemesanan Antar Barang",
+    "section": "Panduan Formulir Layanan",
+    "category": "website_delivery_form",
+    "content": "Pada formulir layanan Antar Barang, pelanggan wajib menentukan titik jemput (A) dan titik tujuan (B) di peta. Pilihan kendaraan yang tersedia dalam layanan ini adalah Motor atau Mobil Pickup. Pelanggan juga dapat menambahkan 0 hingga 3 titik mampir tambahan, memilih jenis layanan Reguler atau Prioritas, serta memilih kondisi barang (Standar atau Besar/Berat untuk Motor; Standar atau Butuh Helper untuk Mobil Pickup). Secara opsional, pelanggan dapat mengisi teks alamat jemput, catatan barang, dan catatan lokasi mampir (masing-masing maksimal 500 karakter). Perlu diperhatikan bahwa Mobil Pickup pada halaman ini merupakan pilihan kendaraan di dalam layanan Antar Barang pada formulir website, dan tidak otomatis sama dengan layanan Pickup tersendiri yang memiliki ketentuan layanan dan tarif berbeda pada Business Knowledge Base. Jika pelanggan menanyakan tarif atau detail layanan Pickup tanpa konteks yang jelas, silakan konfirmasi langsung kepada Admin DISURUHSURUH.",
+    "keywords": [
+      "form antar barang",
+      "motor",
+      "mobil pickup",
+      "titik jemput",
+      "titik mampir",
+      "reguler",
+      "prioritas",
+      "butuh helper"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-005",
+    "title": "Panduan Pemesanan Titip Beli",
+    "section": "Panduan Formulir Layanan",
+    "category": "website_shopping_form",
+    "content": "Pada formulir layanan Titip Beli, pelanggan wajib menentukan titik tujuan pengantaran (B) di peta, jumlah barang (1–100 item), serta nama atau keterangan untuk setiap barang (maksimal 160 karakter per barang dan maksimal 2.000 karakter untuk seluruh daftar barang). Pelanggan juga memilih jumlah toko (1–5 toko) dan tingkat kesulitan belanja (Sederhana, Sedang/Banyak, atau Sulit/Khusus). Kolom titik toko, alamat toko, pilihan lokasi belanja, dan perkiraan biaya barang (hingga Rp20 juta) bersifat opsional. Jika belum mengetahui lokasi toko, pelanggan dapat melewati penentuan titik toko dengan memilih opsi \"Belum ditentukan\"; pesanan tetap dapat dibuat dan mitra dapat mengisi titik toko aktual saat bertugas.",
+    "keywords": [
+      "form titip beli",
+      "daftar barang",
+      "jumlah toko",
+      "kesulitan belanja",
+      "toko belum ditentukan",
+      "perkiraan biaya barang"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-006",
+    "title": "Panduan Pemesanan Cleaning Rumah dan Kos",
+    "section": "Panduan Formulir Layanan",
+    "category": "website_cleaning_form",
+    "content": "Pada formulir layanan Cleaning Rumah & Kos, pelanggan wajib menentukan titik lokasi pengerjaan (B) di peta; titik keberangkatan mitra diatur dari Basecamp Sungai Kunjang. Pelanggan memilih paket Light, General, atau Heavy Cleaning, menentukan jumlah petugas (1–3 orang), durasi pengerjaan (2, 3, 4, atau 5 jam, dengan minimum pengerjaan 2 jam), serta tipe properti (kos, rumah, atau kantor). Secara opsional, pelanggan dapat memilih preferensi petugas (bebas, wanita, atau pria) dan menambahkan catatan kebutuhan khusus, misalnya bila diperlukan membawa tangga.",
+    "keywords": [
+      "form cleaning",
+      "cleaning rumah",
+      "cleaning kos",
+      "light general heavy",
+      "jumlah petugas",
+      "durasi cleaning",
+      "preferensi petugas"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-007",
+    "title": "Panduan Pemesanan Cleaning Tandon",
+    "section": "Panduan Formulir Layanan",
+    "category": "website_tank_cleaning_form",
+    "content": "Pada formulir layanan Cleaning Tandon, pelanggan wajib menentukan titik lokasi pengerjaan (B) di peta; titik keberangkatan mitra diatur dari Basecamp Sungai Kunjang. Pelanggan memilih jumlah tandon (1–10 unit), kapasitas tandon yang tersedia, posisi tandon (bawah/halaman, atap/dak, atau menara), serta kondisi tandon (normal, kotor berat, atau ekstrem). Pelanggan juga dapat mengisi catatan tambahan mengenai tandon atau akses lokasi secara opsional. Jumlah petugas untuk layanan Cleaning Tandon ditentukan oleh Admin sesuai kebutuhan lapangan, dan tidak selalu berjumlah dua orang.",
+    "keywords": [
+      "form cuci tandon",
+      "cleaning tandon",
+      "jumlah tandon",
+      "kapasitas tandon",
+      "posisi tandon",
+      "kondisi tandon"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-008",
+    "title": "Pengisian Formulir dan Validasi Data",
+    "section": "Aturan Formulir Website",
+    "category": "website_form_validation",
+    "content": "Formulir pemesanan website menerapkan validasi berikut: nama lengkap wajib diisi sepanjang 2–100 karakter; nomor WhatsApp Indonesia wajib diisi dan valid dengan awalan `08`, `628`, atau `+628` tanpa spasi atau tanda hubung; serta alamat wajib diisi sepanjang 3–300 karakter. Mengetik teks alamat saja tidak cukup—pelanggan wajib memasang pin lokasi pada peta agar titik koordinat lengkap. Catatan layanan bersifat opsional dengan batas maksimal 500 karakter per kolom. Metode pembayaran bawaan pada formulir adalah Tunai (COD), dan pelanggan dapat memilih opsi QRIS Digital sebelum mengirimkan pesanan.",
+    "keywords": [
+      "validasi formulir",
+      "nomor whatsapp",
+      "pin lokasi",
+      "batas karakter",
+      "format alamat",
+      "nama lengkap"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-009",
+    "title": "Estimasi Harga pada Website",
+    "section": "Estimasi Harga Website",
+    "category": "website_price_estimation",
+    "content": "Website menampilkan estimasi harga otomatis agar pelanggan memiliki gambaran biaya awal sebelum membuat pesanan. Estimasi ini bukan harga final dan bukan jaminan tarif akhir; nominal yang wajib dibayar adalah tagihan final yang diterbitkan pada halaman pelacakan setelah ditetapkan Admin. Pada Antar Barang, estimasi mempertimbangkan kendaraan, jarak, titik mampir, kecamatan, prioritas, kondisi barang, dan jam malam (jika layanan prediksi gagal merespons, website memakai tarif dasar SOP). Pada Titip Beli, estimasi jasa mempertimbangkan jarak, lokasi belanja bila diketahui (jika belum dipilih, jarak awal diasumsikan 3 km lalu dihitung ulang saat mitra mengisi titik toko aktual), jumlah barang, jumlah toko, dan tingkat kesulitan belanja, sedangkan harga barang ditagihkan terpisah sesuai struk dan perkiraan biaya barang hanya menjadi acuan. Pada Cleaning Rumah & Kos dan Cleaning Tandon, estimasi menggunakan rumus SOP tanpa model prediksi (tarif paket × jumlah petugas × durasi + transport per petugas untuk Cleaning; tarif kapasitas × jumlah unit + biaya kondisi + transport sesuai jumlah petugas yang ditentukan Admin untuk Cleaning Tandon). Catatan alat khusus tidak menambah biaya otomatis, tarif per meter persegi Heavy Cleaning bukan patokan harga website, dan pesanan yang memerlukan survei (seperti tandon di atas 3.000 L atau kondisi ekstrem) tetap dapat diajukan. Untuk mengetahui acuan tarif setiap layanan, pelanggan dapat bertanya kepada Aidis atau menghubungi Admin DISURUHSURUH. Harga akhir tetap mengikuti tagihan yang diterbitkan setelah pesanan ditinjau dan dikonfirmasi.",
+    "keywords": [
+      "estimasi harga",
+      "tagihan final",
+      "perhitungan website",
+      "harga tidak final",
+      "survei",
+      "jarak awal titip beli"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-010",
+    "title": "Nomor Resi dan Pelacakan Pesanan",
+    "section": "Pelacakan Pesanan",
+    "category": "website_tracking",
+    "content": "Setelah pesanan berhasil dibuat, website langsung menampilkan nomor resi dan mengarahkan pelanggan ke halaman pelacakan `/track/<nomor-resi>`. Pelanggan juga dapat memasukkan nomor resi dari halaman beranda untuk membuka halaman pelacakan. Status pada halaman pelacakan diperbarui secara berkala dan dapat diperiksa ulang dengan menekan tombol \"Refresh\". Halaman ini menampilkan tahapan pesanan serta nama mitra setelah mitra ditugaskan oleh Admin. Pelacakan posisi lokasi mitra secara langsung (live GPS) tidak tersedia pada website.",
+    "keywords": [
+      "nomor resi",
+      "lacak pesanan",
+      "halaman tracking",
+      "tombol refresh",
+      "nama mitra",
+      "posisi mitra"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-011",
+    "title": "Status dan Tahapan Pesanan",
+    "section": "Pelacakan Pesanan",
+    "category": "website_order_status",
+    "content": "Tahapan pesanan pada website dimulai dari status \"Menunggu Konfirmasi Admin\" segera setelah pesanan dibuat. Selanjutnya Admin meninjau pesanan dan menugaskan mitra ke pesanan tersebut. Selama pelaksanaan di lapangan, apabila kondisi aktual berubah, mitra dapat mengajukan penyesuaian harga untuk diperiksa oleh Admin. Setelah pekerjaan selesai, tagihan final diterbitkan pada halaman pelacakan dan pelanggan melakukan pembayaran sesuai nominal tagihan tersebut. Setelah pembayaran terkonfirmasi, status pesanan berubah menjadi \"Selesai & Lunas\".",
+    "keywords": [
+      "status pesanan",
+      "menunggu konfirmasi admin",
+      "penugasan mitra",
+      "penyesuaian harga",
+      "tagihan final",
+      "selesai dan lunas"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-012",
+    "title": "Pembayaran COD dan QRIS",
+    "section": "Pembayaran Website",
+    "category": "website_payment",
+    "content": "Website mendukung dua metode pembayaran: Tunai (COD) dan QRIS Digital. COD berarti pembayaran dilakukan secara tunai setelah pekerjaan selesai dan tagihan final diterbitkan, dengan konfirmasi pembayaran oleh mitra. QRIS Digital menggunakan kode pembayaran dinamis yang berlaku selama 15 menit dan diverifikasi melalui sistem pembayaran. Jika kode kedaluwarsa sebelum pembayaran dilakukan, pelanggan dapat memuat ulang kode melalui halaman pelacakan selama tagihan masih menunggu pembayaran. Pelanggan juga dapat mengganti metode pembayaran antara COD dan QRIS langsung dari halaman pelacakan selama tagihan sedang menunggu pembayaran dan belum lunas. Status pesanan menjadi \"Selesai & Lunas\" setelah pembayaran terkonfirmasi. Sebagai catatan verifikasi, alur COD telah diuji hingga lunas menggunakan simulasi dan QRIS tercakup dalam pengujian otomatis, namun transaksi pembayaran QRIS maupun pembayaran sungguhan belum diverifikasi di lingkungan produksi.",
+    "keywords": [
+      "pembayaran cod",
+      "qris digital",
+      "ganti metode pembayaran",
+      "qris kedaluwarsa",
+      "konfirmasi pembayaran"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-013",
+    "title": "Perubahan dan Pembatalan Pesanan",
+    "section": "Perubahan dan Pembatalan",
+    "category": "website_order_changes",
+    "content": "Jika pelanggan perlu mengubah alamat, daftar barang, atau rincian layanan setelah pesanan dikirimkan, perubahan tersebut harus dibantu oleh Admin. Untuk pembatalan pesanan, fitur pembatalan mandiri melalui website hanya tersedia selama status pesanan masih \"Menunggu Konfirmasi Admin\". Setelah status melewati tahap tersebut, pelanggan harus menghubungi Admin secara langsung. Fitur pembatalan sudah tercakup dalam pengujian otomatis website, namun belum diverifikasi pada transaksi produksi nyata.",
+    "keywords": [
+      "ubah pesanan",
+      "batal pesanan",
+      "pembatalan mandiri",
+      "menunggu konfirmasi admin",
+      "hubungi admin"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-014",
+    "title": "Pengajuan Refund",
+    "section": "Refund Website",
+    "category": "website_refund",
+    "content": "Pengajuan refund melalui website hanya tersedia khusus untuk layanan Titip Beli yang sudah dibayar dan masih berada pada status dikonfirmasi, ditugaskan, atau sedang dikerjakan. Setiap pengajuan refund harus melalui verifikasi Admin. Pada alur standar, tombol refund umumnya tidak muncul karena pembayaran dilakukan setelah pekerjaan selesai. Apabila terdapat barang Titip Beli yang tidak tersedia, pelanggan dapat memantau penyesuaian tagihan pada halaman pelacakan atau menghubungi Admin. Sebagai catatan status, mekanisme refund telah tercakup dalam pengujian otomatis website, tetapi proses refund dengan dana sungguhan belum diverifikasi di produksi.",
+    "keywords": [
+      "pengajuan refund",
+      "refund titip beli",
+      "tombol refund",
+      "barang tidak tersedia",
+      "verifikasi admin"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  },
+  {
+    "id": "WEB-015",
+    "title": "Kendala dan Batasan Penggunaan Website",
+    "section": "Kendala dan Status Verifikasi",
+    "category": "website_limitations",
+    "content": "Website melayani pemesanan di wilayah sekitar Samarinda dengan cakupan yang dibatasi pada 10 kecamatan administratif. Daftar kecamatan yang termasuk dalam cakupan tersebut belum dapat dipastikan. Untuk memastikan apakah suatu lokasi dapat dilayani, pelanggan dapat mencoba memasukkan lokasi pada formulir pemesanan atau menghubungi Admin DISURUHSURUH. Pengiriman formulir dapat tertahan atau gagal jika pin lokasi belum dipasang, lokasi berada di luar cakupan layanan, alamat/nama/nomor WhatsApp tidak valid, rincian barang belum lengkap, input melebihi batas karakter, terjadi terlalu banyak percobaan berulang, atau ada gangguan jaringan/server. Jika pencarian alamat di peta gagal, pelanggan dapat memasang pin langsung pada peta dan mengisi alamat secara manual. Mengenai status verifikasi: keempat formulir layanan, validasi lokasi, estimasi harga, resi, dan pelacakan telah diuji di browser lingkungan uji (termasuk simulasi COD Titip Beli hingga lunas), sementara pembayaran/refund sungguhan serta ketersediaan layanan RAG, prediksi harga, dan perutean di lingkungan produksi belum diverifikasi. Untuk pertanyaan rincian biaya resmi layanan, lihat estimasi pada formulir atau hubungi Admin DISURUHSURUH.",
+    "keywords": [
+      "kendala formulir",
+      "gagal kirim pesanan",
+      "pencarian alamat gagal",
+      "cakupan wilayah website",
+      "status verifikasi produksi"
+    ],
+    "source": "Website Knowledge Base v1.0",
+    "domain": "website_usage",
+    "audience": "customer",
+    "status": "official",
+    "version": 1
+  }
+]
