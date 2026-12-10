@@ -14,6 +14,8 @@ from disuruhsuruh_rag.vector_store.factory import create_vector_store
 from disuruhsuruh_rag.vector_store.models import (
     CollectionConfigurationError,
     CollectionInfo,
+    PromotionAmbiguousError,
+    PromotionNotAppliedError,
     VectorDimensionMismatchError,
     VectorSearchMatch,
     VectorStoreConfigurationError,
@@ -35,6 +37,8 @@ __all__ = [
     "validate_collection_compatibility",
     "CollectionConfigurationError",
     "CollectionInfo",
+    "PromotionAmbiguousError",
+    "PromotionNotAppliedError",
     "VectorDimensionMismatchError",
     "VectorSearchMatch",
     "VectorStoreConfigurationError",

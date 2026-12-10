@@ -101,3 +101,17 @@ def test_knowledge_base_format_default_and_override(monkeypatch):
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None, knowledge_base_format="invalid_format")
+
+
+def test_qdrant_collection_alias_default_override_and_validation(monkeypatch):
+    """Verify QDRANT_COLLECTION_ALIAS defaults to disuruhsuruh_active and validates format."""
+    default_settings = Settings(_env_file=None)
+    assert default_settings.qdrant_collection_alias == "disuruhsuruh_active"
+
+    monkeypatch.setenv("QDRANT_COLLECTION_ALIAS", "  custom_alias_v2  ")
+    custom_settings = Settings(_env_file=None)
+    assert custom_settings.qdrant_collection_alias == "custom_alias_v2"
+
+    for bad_alias in ["", "   ", "ab", "a" * 64, "-bad_start", "bad_end-", "bad alias!"]:
+        with pytest.raises(ValidationError):
+            Settings(_env_file=None, qdrant_collection_alias=bad_alias)

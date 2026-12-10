@@ -314,6 +314,7 @@ def test_verify_knowledge_base_indexed_success():
     )
 
     mock_store = MagicMock()
+    mock_store.resolve_collection_name.return_value = expected_col_name
     mock_store.collection_exists.return_value = True
     mock_store.get_collection_count.return_value = 9
 
@@ -324,6 +325,7 @@ def test_verify_knowledge_base_indexed_success():
 def test_verify_knowledge_base_indexed_missing_collection():
     """Verify preflight check raises CollectionNotIndexedError when collection is absent."""
     mock_store = MagicMock()
+    mock_store.resolve_collection_name.return_value = "disuruhsuruh_active"
     mock_store.collection_exists.return_value = False
 
     mock_emb = MagicMock()
@@ -343,6 +345,7 @@ def test_verify_knowledge_base_indexed_empty_collection():
     mock_emb.dimensions = 3072
 
     mock_store = MagicMock()
+    mock_store.resolve_collection_name.return_value = "disuruhsuruh_active"
     mock_store.collection_exists.return_value = True
     mock_store.get_collection_count.return_value = 0
 

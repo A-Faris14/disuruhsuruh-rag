@@ -1,5 +1,6 @@
 """Configuration models and loader for Disuruhsuruh RAG."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Optional
@@ -150,6 +151,30 @@ class Settings(BaseSettings):
         default=None,
         description="Qdrant API key",
     )
+    qdrant_collection_alias: str = Field(
+        default="disuruhsuruh_active",
+        description="Stable logical Qdrant alias name used by indexing and retrieval",
+    )
+
+    @field_validator("qdrant_collection_alias", mode="before")
+    @classmethod
+    def validate_qdrant_collection_alias(cls, value: object) -> str:
+        """Validate Qdrant logical alias name (3-63 chars, alphanumeric/underscore/hyphen)."""
+        if not isinstance(value, str):
+            raise ValueError("QDRANT_COLLECTION_ALIAS must be a string.")
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("QDRANT_COLLECTION_ALIAS cannot be empty or whitespace only.")
+        if not (3 <= len(trimmed) <= 63):
+            raise ValueError(
+                f"QDRANT_COLLECTION_ALIAS must be 3-63 characters, got {len(trimmed)}."
+            )
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*[A-Za-z0-9]", trimmed):
+            raise ValueError(
+                "QDRANT_COLLECTION_ALIAS must start and end with an alphanumeric character "
+                "and contain only letters, digits, underscores, or hyphens."
+            )
+        return trimmed
 
     # Retrieval and Generation Parameters
     retrieval_top_k: int = Field(

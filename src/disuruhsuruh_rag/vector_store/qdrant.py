@@ -14,6 +14,8 @@ from disuruhsuruh_rag.vector_store.collection import (
 from disuruhsuruh_rag.vector_store.models import (
     CollectionConfigurationError,
     CollectionInfo,
+    PromotionAmbiguousError,
+    PromotionNotAppliedError,
     VectorDimensionMismatchError,
     VectorSearchMatch,
     VectorStoreConfigurationError,
@@ -25,16 +27,24 @@ logger = logging.getLogger(__name__)
 
 
 class QdrantVectorStore:
-    """Manages remote Qdrant vector storage with explicit embedding management."""
+    """Manages remote Qdrant vector storage with logical alias resolution and explicit embeddings."""
 
     def __init__(
         self,
         url: Optional[str] = None,
         api_key: Optional[str] = None,
+        collection_alias: Optional[str] = None,
         settings: Optional[Settings] = None,
         client: Optional[object] = None,
     ):
         cfg = settings or get_settings()
+        raw_alias = collection_alias if collection_alias is not None else cfg.qdrant_collection_alias
+        clean_alias = (raw_alias or "").strip()
+        if not clean_alias:
+            raise VectorStoreConfigurationError(
+                "Qdrant logical collection alias cannot be empty."
+            )
+        self._collection_alias = clean_alias
 
         if client is not None:
             self._client = client
@@ -77,9 +87,18 @@ class QdrantVectorStore:
         return "qdrant"
 
     @property
+    def collection_alias(self) -> str:
+        """Configured stable logical alias name."""
+        return self._collection_alias
+
+    @property
     def client(self) -> object:
         """The underlying Qdrant client."""
         return self._client
+
+    def resolve_collection_name(self, embedding_provider: BaseEmbeddingProvider) -> str:
+        """Return the configured logical Qdrant alias name."""
+        return self._collection_alias
 
     def _to_point_uuid(self, doc_id: str) -> str:
         """Deterministically convert a string document ID into a Qdrant-compatible UUIDv5."""
@@ -95,17 +114,46 @@ class QdrantVectorStore:
                 for a in aliases
                 if getattr(a, "alias_name", None) and getattr(a, "collection_name", None)
             }
-        except Exception:
-            return {}
+        except Exception as e:
+            raise VectorStoreError(f"Failed to inspect Qdrant aliases: {e}") from e
 
     def _get_physical_collection_names(self) -> set[str]:
         """Return set of physical collection names in Qdrant."""
-        resp = self._client.get_collections()
-        collections = getattr(resp, "collections", []) or []
-        return {str(c.name) for c in collections if getattr(c, "name", None)}
+        try:
+            resp = self._client.get_collections()
+            collections = getattr(resp, "collections", []) or []
+            return {str(c.name) for c in collections if getattr(c, "name", None)}
+        except Exception as e:
+            raise VectorStoreError(f"Failed to inspect Qdrant physical collections: {e}") from e
+
+    def _resolve_physical_target(self, collection_name: str) -> str:
+        """Resolve logical alias to its physical collection, or return physical name unchanged."""
+        if collection_name != self._collection_alias:
+            return collection_name
+
+        alias_map = self._get_alias_map()
+        if collection_name not in alias_map:
+            raise VectorStoreError(
+                f"Logical Qdrant alias '{collection_name}' does not exist."
+            )
+        physical_target = alias_map[collection_name]
+        physical_names = self._get_physical_collection_names()
+        if physical_target not in physical_names:
+            raise VectorStoreError(
+                f"Logical Qdrant alias '{collection_name}' points to missing physical collection '{physical_target}'."
+            )
+        return physical_target
 
     def collection_exists(self, collection_name: str) -> bool:
-        """Return True if the named collection (or alias) exists in Qdrant."""
+        """Return True if the logical alias (and its physical target) or physical collection exists."""
+        if collection_name == self._collection_alias:
+            alias_map = self._get_alias_map()
+            if collection_name not in alias_map:
+                return False
+            physical_target = alias_map[collection_name]
+            physical_names = self._get_physical_collection_names()
+            return physical_target in physical_names
+
         try:
             return bool(self._client.collection_exists(collection_name=collection_name))
         except Exception as e:
@@ -185,46 +233,50 @@ class QdrantVectorStore:
         embedding_provider: BaseEmbeddingProvider,
         force_reset: bool = False,
     ) -> CollectionInfo:
-        """Get or create the target Qdrant collection and validate compatibility."""
-        from qdrant_client import models as qmodels
+        """Verify that the configured logical alias and its physical collection exist.
 
-        target_name = generate_collection_name(
-            provider_name=embedding_provider.provider_name,
-            model_name=embedding_provider.model_name,
-            dimensions=embedding_provider.dimensions,
-        )
+        Does not create physical collections or bind/mutate aliases automatically.
+        """
+        physical_names = self._get_physical_collection_names()
+        alias_map = self._get_alias_map()
 
-        if force_reset:
-            self.cleanup_collection(target_name)
+        if self._collection_alias in physical_names and self._collection_alias not in alias_map:
+            raise VectorStoreError(
+                f"Physical collection '{self._collection_alias}' conflicts with logical alias "
+                f"'{self._collection_alias}'."
+            )
 
-        if not self.collection_exists(target_name):
-            try:
-                self._client.create_collection(
-                    collection_name=target_name,
-                    vectors_config=qmodels.VectorParams(
-                        size=embedding_provider.dimensions,
-                        distance=qmodels.Distance.COSINE,
-                    ),
-                )
-            except Exception as e:
-                raise VectorStoreError(
-                    f"Failed to create Qdrant collection '{target_name}': {e}"
-                ) from e
+        if self._collection_alias not in alias_map:
+            raise VectorStoreError(
+                f"Logical Qdrant alias '{self._collection_alias}' does not exist. "
+                "Run '--force-reindex' to create a versioned physical collection and bind the alias."
+            )
 
-        return self._build_collection_info(target_name, embedding_provider.dimensions)
+        physical_target = alias_map[self._collection_alias]
+        if physical_target not in physical_names:
+            raise VectorStoreError(
+                f"Logical Qdrant alias '{self._collection_alias}' points to missing physical "
+                f"collection '{physical_target}'."
+            )
+
+        info = self._build_collection_info(physical_target, embedding_provider.dimensions)
+        return info.model_copy(update={"name": self._collection_alias})
 
     def validate_collection(
         self,
         collection_name: str,
         embedding_provider: BaseEmbeddingProvider,
     ) -> CollectionInfo:
-        """Validate an existing Qdrant collection's distance metric and dimensions."""
-        return self._build_collection_info(collection_name, embedding_provider.dimensions)
+        """Validate an existing Qdrant collection (or alias target) distance metric and dimensions."""
+        resolved_target = self._resolve_physical_target(collection_name)
+        info = self._build_collection_info(resolved_target, embedding_provider.dimensions)
+        return info.model_copy(update={"name": collection_name})
 
     def get_collection_count(self, collection_name: str) -> int:
-        """Return the exact number of points in the named Qdrant collection."""
+        """Return the exact number of points in the named Qdrant collection or alias target."""
+        resolved_target = self._resolve_physical_target(collection_name)
         try:
-            result = self._client.count(collection_name=collection_name, exact=True)
+            result = self._client.count(collection_name=resolved_target, exact=True)
             return int(getattr(result, "count", 0))
         except Exception as e:
             raise VectorStoreError(
@@ -334,35 +386,57 @@ class QdrantVectorStore:
         return matches
 
     def cleanup_collection(self, collection_name: str) -> None:
-        """Safely delete a Qdrant collection or alias if it exists."""
-        from qdrant_client import models as qmodels
+        """Safely delete an inactive physical Qdrant collection if it exists.
 
+        Never deletes an active alias or any physical collection bound to an alias.
+        """
         try:
             alias_map = self._get_alias_map()
             if collection_name in alias_map:
-                physical_target = alias_map[collection_name]
-                self._client.update_collection_aliases(
-                    change_aliases_operations=[
-                        qmodels.DeleteAliasOperation(
-                            delete_alias=qmodels.DeleteAlias(alias_name=collection_name)
-                        )
-                    ]
+                raise VectorStoreError(
+                    f"Refusing to delete logical alias '{collection_name}' via cleanup_collection()."
                 )
-                if physical_target in self._get_physical_collection_names():
-                    self._client.delete_collection(collection_name=physical_target)
-                return
+            if collection_name in alias_map.values():
+                raise VectorStoreError(
+                    f"Refusing to delete active physical collection '{collection_name}' bound to an alias."
+                )
 
             if self._client.collection_exists(collection_name=collection_name):
                 self._client.delete_collection(collection_name=collection_name)
+        except VectorStoreError:
+            raise
         except Exception as e:
             logger.warning("Failed to clean up Qdrant collection '%s': %s", collection_name, e)
+
+    def is_staging_safe_to_cleanup(
+        self,
+        temp_collection_name: str,
+        target_name: str,
+    ) -> bool:
+        """Return True only when reconciliation proves staging is inactive and previous target is intact."""
+        if not temp_collection_name or temp_collection_name == target_name:
+            return False
+        try:
+            alias_map = self._get_alias_map()
+            physical_names = self._get_physical_collection_names()
+        except Exception:
+            return False
+
+        if temp_collection_name in alias_map.values():
+            return False
+
+        current_target = alias_map.get(target_name)
+        if not current_target or current_target == temp_collection_name:
+            return False
+
+        return current_target in physical_names
 
     def prepare_rebuild_collection(
         self,
         embedding_provider: BaseEmbeddingProvider,
         rebuild_tag: str,
     ) -> str:
-        """Create a temporary staging collection in Qdrant and return its name."""
+        """Create a versioned physical staging collection in Qdrant and return its name."""
         from qdrant_client import models as qmodels
 
         base_name = generate_collection_name(
@@ -373,10 +447,14 @@ class QdrantVectorStore:
         temp_name = generate_temporary_collection_name(
             target_name=base_name,
             tag=rebuild_tag,
-            purpose="tmp",
+            purpose="v",
         )
+        if temp_name == self._collection_alias:
+            raise VectorStoreError(
+                f"Generated physical collection name '{temp_name}' conflicts with logical alias."
+            )
 
-        if self.collection_exists(temp_name):
+        if self._client.collection_exists(collection_name=temp_name):
             self.cleanup_collection(temp_name)
 
         try:
@@ -390,8 +468,55 @@ class QdrantVectorStore:
             return temp_name
         except Exception as e:
             raise VectorStoreError(
-                f"Failed to create temporary Qdrant rebuild collection '{temp_name}': {e}"
+                f"Failed to create Qdrant staging collection '{temp_name}': {e}"
             ) from e
+
+    def _reconcile_promotion_failure(
+        self,
+        temp_collection_name: str,
+        target_name: str,
+        previous_target: Optional[str],
+        embedding_provider: BaseEmbeddingProvider,
+        promo_err: Exception,
+    ) -> str:
+        """Inspect Qdrant state after an exception during update_collection_aliases."""
+        try:
+            post_alias_map = self._get_alias_map()
+            post_physical_names = self._get_physical_collection_names()
+        except Exception as inspect_err:
+            raise PromotionAmbiguousError(
+                f"Ambiguous promotion outcome for alias '{target_name}' "
+                f"(staging='{temp_collection_name}', previous_target='{previous_target}'): "
+                f"promotion error={promo_err}; inspection error={inspect_err}"
+            ) from promo_err
+
+        current_target = post_alias_map.get(target_name)
+
+        if current_target == temp_collection_name and temp_collection_name in post_physical_names:
+            try:
+                self._build_collection_info(temp_collection_name, embedding_provider.dimensions)
+            except Exception as val_err:
+                raise PromotionAmbiguousError(
+                    f"Alias '{target_name}' switched to '{temp_collection_name}', "
+                    f"but post-promotion validation failed (previous_target='{previous_target}'): {val_err}"
+                ) from val_err
+            return target_name
+
+        if (
+            previous_target is not None
+            and current_target == previous_target
+            and previous_target in post_physical_names
+        ):
+            raise PromotionNotAppliedError(
+                f"Alias switch failed cleanly; '{target_name}' still points to '{previous_target}'. "
+                f"Staging '{temp_collection_name}' is inactive: {promo_err}"
+            ) from promo_err
+
+        raise PromotionAmbiguousError(
+            f"Ambiguous promotion outcome for alias '{target_name}' "
+            f"(staging='{temp_collection_name}', previous_target='{previous_target}', "
+            f"current_target='{current_target}'): {promo_err}"
+        ) from promo_err
 
     def promote_rebuild_collection(
         self,
@@ -399,54 +524,48 @@ class QdrantVectorStore:
         target_name: str,
         embedding_provider: BaseEmbeddingProvider,
     ) -> str:
-        """Promote a validated staging collection to target_name using Qdrant aliases.
+        """Promote a validated staging collection to target_name using an atomic Qdrant alias operation.
 
-        If target_name is already an alias (or does not exist), Qdrant updates the alias
-        atomically in a single operation before deleting the old backing collection.
-        If target_name is a legacy physical collection (not an alias), Qdrant cannot
-        assign an alias with the same name without first deleting that physical collection;
-        in that one-time transition, validation completes before the physical collection is replaced.
+        Retains the previous physical collection after promotion for rollback.
         """
         from qdrant_client import models as qmodels
 
         self._build_collection_info(temp_collection_name, embedding_provider.dimensions)
 
-        try:
-            alias_map = self._get_alias_map()
-            physical_names = self._get_physical_collection_names()
-            old_physical = alias_map.get(target_name)
+        alias_map = self._get_alias_map()
+        physical_names = self._get_physical_collection_names()
 
-            if target_name in physical_names and target_name not in alias_map:
-                logger.info(
-                    "Replacing legacy physical Qdrant collection '%s' with alias-backed collection '%s'.",
-                    target_name,
-                    temp_collection_name,
-                )
-                self._client.delete_collection(collection_name=target_name)
-
-            self._client.update_collection_aliases(
-                change_aliases_operations=[
-                    qmodels.CreateAliasOperation(
-                        create_alias=qmodels.CreateAlias(
-                            collection_name=temp_collection_name,
-                            alias_name=target_name,
-                        )
-                    )
-                ]
+        if target_name in physical_names:
+            raise VectorStoreError(
+                f"Cannot promote to logical alias '{target_name}': a physical collection with "
+                "that exact name already exists."
             )
 
-            if old_physical and old_physical != temp_collection_name:
-                try:
-                    self._client.delete_collection(collection_name=old_physical)
-                except Exception as cleanup_err:
-                    logger.warning(
-                        "Qdrant alias promotion succeeded, but cleanup of old collection '%s' failed: %s",
-                        old_physical,
-                        cleanup_err,
-                    )
+        previous_target = alias_map.get(target_name)
+        operations = []
+        if previous_target is not None:
+            operations.append(
+                qmodels.DeleteAliasOperation(
+                    delete_alias=qmodels.DeleteAlias(alias_name=target_name)
+                )
+            )
+        operations.append(
+            qmodels.CreateAliasOperation(
+                create_alias=qmodels.CreateAlias(
+                    collection_name=temp_collection_name,
+                    alias_name=target_name,
+                )
+            )
+        )
 
+        try:
+            self._client.update_collection_aliases(change_aliases_operations=operations)
             return target_name
         except Exception as promo_err:
-            raise VectorStoreError(
-                f"Failed to promote Qdrant staging collection '{temp_collection_name}' to '{target_name}': {promo_err}"
-            ) from promo_err
+            return self._reconcile_promotion_failure(
+                temp_collection_name=temp_collection_name,
+                target_name=target_name,
+                previous_target=previous_target,
+                embedding_provider=embedding_provider,
+                promo_err=promo_err,
+            )

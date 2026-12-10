@@ -2,6 +2,7 @@
 
 import ast
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 import pytest
 
@@ -14,7 +15,12 @@ from disuruhsuruh_rag.service import (
     initialize_rag_pipeline,
     verify_knowledge_base_indexed,
 )
-from disuruhsuruh_rag.vector_store.collection import generate_collection_name
+from disuruhsuruh_rag.vector_store import (
+    CollectionConfigurationError,
+    QdrantVectorStore,
+    VectorDimensionMismatchError,
+    generate_collection_name,
+)
 
 
 def test_service_layer_has_no_cli_imports():
@@ -77,6 +83,7 @@ def test_initialize_rag_pipeline_preflight_check_and_no_auto_index():
     )
 
     mock_store = MagicMock()
+    mock_store.resolve_collection_name.return_value = expected_col
     mock_store.collection_exists.return_value = True
     mock_store.get_collection_count.return_value = 9
 
@@ -91,7 +98,12 @@ def test_initialize_rag_pipeline_preflight_check_and_no_auto_index():
 
     assert isinstance(pipeline, RAGPipeline)
     mock_index.assert_not_called()
+    mock_store.resolve_collection_name.assert_called_once_with(mock_emb)
     mock_store.collection_exists.assert_called_once_with(expected_col)
+    mock_store.validate_collection.assert_called_once_with(
+        collection_name=expected_col,
+        embedding_provider=mock_emb,
+    )
     mock_store.get_collection_count.assert_called_once_with(expected_col)
 
 
@@ -103,6 +115,7 @@ def test_verify_knowledge_base_indexed_raises_when_missing_or_empty():
     mock_emb.dimensions = 3072
 
     mock_store = MagicMock()
+    mock_store.resolve_collection_name.return_value = "disuruhsuruh_active"
     mock_store.collection_exists.return_value = False
 
     with pytest.raises(CollectionNotIndexedError, match="belum diindeks"):
@@ -113,3 +126,73 @@ def test_verify_knowledge_base_indexed_raises_when_missing_or_empty():
 
     with pytest.raises(CollectionNotIndexedError, match="kosong"):
         verify_knowledge_base_indexed(mock_store, mock_emb)
+
+
+def test_verify_knowledge_base_indexed_qdrant_alias_read_only_validation():
+    """Verify Qdrant runtime verification checks alias -> physical -> vector config -> count > 0."""
+    mock_client = MagicMock()
+    store = QdrantVectorStore(collection_alias="disuruhsuruh_active", client=mock_client)
+    mock_emb = MagicMock()
+    mock_emb.provider_name = "gemini"
+    mock_emb.model_name = "gemini-embedding-001"
+    mock_emb.dimensions = 3072
+
+    physical = "disuruhsuruh_gemini_gemini_embedding_001_3072_8ecbff6b_v_abc123"
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=physical)]
+    )
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name=physical)]
+    )
+    mock_client.get_collection.return_value = SimpleNamespace(
+        config=SimpleNamespace(params=SimpleNamespace(vectors=SimpleNamespace(size=3072, distance="Cosine"))),
+        points_count=29,
+    )
+    mock_client.count.return_value = SimpleNamespace(count=29)
+
+    resolved = verify_knowledge_base_indexed(store, mock_emb)
+    assert resolved == "disuruhsuruh_active"
+    mock_client.create_collection.assert_not_called()
+    mock_client.update_collection_aliases.assert_not_called()
+    mock_client.upsert.assert_not_called()
+
+    # Missing alias
+    mock_client.get_aliases.return_value = SimpleNamespace(aliases=[])
+    with pytest.raises(CollectionNotIndexedError):
+        verify_knowledge_base_indexed(store, mock_emb)
+
+    # Dangling alias (points to missing physical collection)
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=physical)]
+    )
+    mock_client.get_collections.return_value = SimpleNamespace(collections=[])
+    with pytest.raises(CollectionNotIndexedError):
+        verify_knowledge_base_indexed(store, mock_emb)
+
+    # Invalid dimension
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name=physical)]
+    )
+    mock_client.get_collection.return_value = SimpleNamespace(
+        config=SimpleNamespace(params=SimpleNamespace(vectors=SimpleNamespace(size=1536, distance="Cosine"))),
+        points_count=29,
+    )
+    with pytest.raises(VectorDimensionMismatchError):
+        verify_knowledge_base_indexed(store, mock_emb)
+
+    # Invalid distance metric
+    mock_client.get_collection.return_value = SimpleNamespace(
+        config=SimpleNamespace(params=SimpleNamespace(vectors=SimpleNamespace(size=3072, distance="Euclid"))),
+        points_count=29,
+    )
+    with pytest.raises(CollectionConfigurationError):
+        verify_knowledge_base_indexed(store, mock_emb)
+
+    # Empty collection
+    mock_client.get_collection.return_value = SimpleNamespace(
+        config=SimpleNamespace(params=SimpleNamespace(vectors=SimpleNamespace(size=3072, distance="Cosine"))),
+        points_count=0,
+    )
+    mock_client.count.return_value = SimpleNamespace(count=0)
+    with pytest.raises(CollectionNotIndexedError, match="kosong"):
+        verify_knowledge_base_indexed(store, mock_emb)

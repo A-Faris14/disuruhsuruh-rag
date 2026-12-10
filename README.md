@@ -591,12 +591,16 @@ The application supports both local ChromaDB and remote Qdrant via `VECTOR_STORE
   - Set `VECTOR_STORE_PROVIDER=chroma` (default) and `CHROMA_PERSIST_DIRECTORY=./data/chromadb`.
   - Index locally with `python -m disuruhsuruh_rag.cli --index`.
 - **Remote Qdrant / Qdrant Cloud**:
-  - Set `VECTOR_STORE_PROVIDER=qdrant`, `QDRANT_URL=<your-qdrant-url>`, and `QDRANT_API_KEY=<your-qdrant-api-key>`.
-  - Initialize and index the knowledge base into Qdrant before starting the API:
-    ```powershell
-    python -m disuruhsuruh_rag.cli --index
-    ```
-  - For safe rebuilds (`--force-reindex`), `QdrantVectorStore` stages a temporary collection and promotes via Qdrant collection aliases.
+  - Set `VECTOR_STORE_PROVIDER=qdrant`, `QDRANT_URL=<your-qdrant-url>`, `QDRANT_API_KEY=<your-qdrant-api-key>`, and optionally `QDRANT_COLLECTION_ALIAS` (defaults to `disuruhsuruh_active`).
+  - **Logical Alias vs. Versioned Physical Collections:** `QdrantVectorStore` separates the stable logical alias (`disuruhsuruh_active`) used by runtime retrieval and `--index` from versioned physical collections created during `--force-reindex`. Never create a physical collection with the same name as `QDRANT_COLLECTION_ALIAS`.
+  - **Initial Indexing & Safe Rebuilds (`--force-reindex`):**
+    - Run `--force-reindex` when creating the alias for the first time or when rebuilding with a new dataset:
+      ```powershell
+      python -m disuruhsuruh_rag.cli --force-reindex --kb-format document --kb-path ./data/knowledge_base/business_kb.json --kb-path ./data/knowledge_base/website_kb.json
+      ```
+    - `prepare_rebuild_collection()` builds a new versioned physical collection, validates count/dimensions/cosine metric, and atomically creates or switches `QDRANT_COLLECTION_ALIAS` (`[DeleteAliasOperation, CreateAliasOperation]`).
+    - **Retention & Rollback:** Previous physical collections are **retained** after promotion for instant rollback via alias switching; deleting unused old physical collections is an explicit manual operation separate from promotion.
+    - **Runtime Verification:** API startup resolves `QDRANT_COLLECTION_ALIAS` via `get_aliases()`, confirms the physical target exists in `get_collections()`, checks dimensions and cosine distance, and verifies `count > 0` without mutating or auto-indexing. *(Note: Live Qdrant migration of the deployed Render service is a separate deployment step and has not been executed automatically.)*
   - Remote Qdrant Cloud was added to support hosted API deployment without relying on ephemeral container disks, and is now active on the public Render Free deployment (`https://disuruhsuruh-rag-api.onrender.com`, manually verified on `2026-12-09`; see [Section 12](#12-render-free-deployment-prototype--demo) and [docs/DEPLOYMENT_CHECKPOINT.md](./docs/DEPLOYMENT_CHECKPOINT.md)). Website backend integration and end-to-end acceptance testing remain pending/in progress.
 
 ---

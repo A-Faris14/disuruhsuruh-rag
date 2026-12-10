@@ -12,7 +12,6 @@ from disuruhsuruh_rag.rag.pipeline import RAGPipeline
 from disuruhsuruh_rag.retrieval.engine import RetrievalEngine
 from disuruhsuruh_rag.service.exceptions import CollectionNotIndexedError
 from disuruhsuruh_rag.vector_store.base import BaseVectorStore
-from disuruhsuruh_rag.vector_store.collection import generate_collection_name
 from disuruhsuruh_rag.vector_store.factory import create_vector_store
 
 logger = logging.getLogger(__name__)
@@ -34,11 +33,7 @@ def verify_knowledge_base_indexed(
     Raises:
         CollectionNotIndexedError: If the collection does not exist or has zero records.
     """
-    target_name = generate_collection_name(
-        provider_name=embedding_provider.provider_name,
-        model_name=embedding_provider.model_name,
-        dimensions=embedding_provider.dimensions,
-    )
+    target_name = vector_store.resolve_collection_name(embedding_provider)
 
     try:
         exists = vector_store.collection_exists(target_name)
@@ -53,6 +48,11 @@ def verify_knowledge_base_indexed(
             f"Silakan lakukan pengindeksan terlebih dahulu dengan perintah:\n"
             f"  python -m disuruhsuruh_rag.cli --index"
         )
+
+    vector_store.validate_collection(
+        collection_name=target_name,
+        embedding_provider=embedding_provider,
+    )
 
     if vector_store.get_collection_count(target_name) == 0:
         raise CollectionNotIndexedError(

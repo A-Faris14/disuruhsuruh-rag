@@ -53,6 +53,22 @@ class ChromaVectorStore:
         """Identifier for the active vector store backend."""
         return "chroma"
 
+    def resolve_collection_name(self, embedding_provider: BaseEmbeddingProvider) -> str:
+        """Resolve the deterministic physical ChromaDB collection name."""
+        return generate_collection_name(
+            provider_name=embedding_provider.provider_name,
+            model_name=embedding_provider.model_name,
+            dimensions=embedding_provider.dimensions,
+        )
+
+    def is_staging_safe_to_cleanup(
+        self,
+        temp_collection_name: str,
+        target_name: str,
+    ) -> bool:
+        """Return True when temporary ChromaDB collection is distinct from target_name."""
+        return bool(temp_collection_name and temp_collection_name != target_name)
+
     @property
     def persist_directory(self) -> Path:
         """The persistent storage directory path."""

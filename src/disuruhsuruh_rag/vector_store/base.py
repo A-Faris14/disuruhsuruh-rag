@@ -15,6 +15,10 @@ class BaseVectorStore(Protocol):
         """Identifier for the active vector store backend (e.g. 'chroma', 'qdrant')."""
         ...
 
+    def resolve_collection_name(self, embedding_provider: BaseEmbeddingProvider) -> str:
+        """Return the active logical collection or alias name for this backend."""
+        ...
+
     def collection_exists(self, collection_name: str) -> bool:
         """Return True if the named collection exists and is accessible."""
         ...
@@ -79,4 +83,12 @@ class BaseVectorStore(Protocol):
         embedding_provider: BaseEmbeddingProvider,
     ) -> str:
         """Validate and promote a staging collection to become the active target collection."""
+        ...
+
+    def is_staging_safe_to_cleanup(
+        self,
+        temp_collection_name: str,
+        target_name: str,
+    ) -> bool:
+        """Return True only when staging is confirmed inactive and safe to delete."""
         ...

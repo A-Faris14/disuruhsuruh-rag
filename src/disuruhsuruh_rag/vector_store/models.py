@@ -31,6 +31,16 @@ class VectorStoreInsertionError(VectorStoreError):
     pass
 
 
+class PromotionNotAppliedError(VectorStoreError):
+    """Raised when alias promotion fails cleanly and the previous active target remains intact."""
+    pass
+
+
+class PromotionAmbiguousError(VectorStoreError):
+    """Raised when promotion outcome is unknown or requires manual inspection; staging preserved."""
+    pass
+
+
 class CollectionInfo(BaseModel):
     """Summary information about a vector database collection."""
 

@@ -683,3 +683,29 @@ def test_index_multi_source_failure_in_any_file_causes_zero_store_mutation(tmp_p
         )
     mock_store.ensure_collection.assert_not_called()
     mock_store.prepare_rebuild_collection.assert_not_called()
+
+
+def test_index_ambiguous_promotion_preserves_staging_in_pipeline(tmp_path: Path):
+    """Verify pipeline does not call cleanup_collection when is_staging_safe_to_cleanup returns False."""
+    doc_file = tmp_path / "docs.json"
+    doc_file.write_text(json.dumps(_sample_knowledge_documents_payload()), encoding="utf-8")
+
+    mock_store = MagicMock()
+    mock_store.resolve_collection_name.return_value = "disuruhsuruh_active"
+    mock_store.prepare_rebuild_collection.return_value = "staging_v_123"
+    mock_store.get_collection_count.return_value = 2
+    mock_store.promote_rebuild_collection.side_effect = RuntimeError("ambiguous promotion")
+    mock_store.is_staging_safe_to_cleanup.return_value = False
+
+    provider = MockEmbeddingProvider(dimensions=16)
+    with pytest.raises(IndexingPipelineError, match="Safe force re-index validation/promotion failed"):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            force_reindex=True,
+            kb_format="document",
+            knowledge_base_path=doc_file,
+        )
+
+    mock_store.is_staging_safe_to_cleanup.assert_called_once_with("staging_v_123", "disuruhsuruh_active")
+    mock_store.cleanup_collection.assert_not_called()

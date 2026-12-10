@@ -21,7 +21,6 @@ from disuruhsuruh_rag.retrieval.models import (
     RetrievedDocument,
 )
 from disuruhsuruh_rag.vector_store.base import BaseVectorStore
-from disuruhsuruh_rag.vector_store.collection import generate_collection_name
 from disuruhsuruh_rag.vector_store.factory import create_vector_store
 from disuruhsuruh_rag.vector_store.models import VectorStoreError
 
@@ -95,12 +94,8 @@ class RetrievalEngine:
                 f"top_k must be a positive integer (>= 1), got {resolved_top_k!r}."
             )
 
-        # 3. Resolve target collection name
-        target_collection_name = generate_collection_name(
-            provider_name=self._provider.provider_name,
-            model_name=self._provider.model_name,
-            dimensions=self._provider.dimensions,
-        )
+        # 3. Resolve target collection or alias name
+        target_collection_name = self._store.resolve_collection_name(self._provider)
 
         # 4. Check collection existence without silently creating an empty one
         try:

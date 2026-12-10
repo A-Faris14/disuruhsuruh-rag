@@ -32,7 +32,6 @@ from disuruhsuruh_rag.evaluation.metrics import (
 )
 from disuruhsuruh_rag.indexing.pipeline import index_knowledge_base
 from disuruhsuruh_rag.retrieval.engine import RetrievalEngine
-from disuruhsuruh_rag.vector_store.collection import generate_collection_name
 from disuruhsuruh_rag.vector_store.factory import create_vector_store
 
 logger = logging.getLogger(__name__)
@@ -215,11 +214,7 @@ class RetrievalBenchmarkRunner:
                 vector_store=vector_store,
                 force_reindex=False,
             )
-            coll_name = generate_collection_name(
-                provider=emb_provider.provider_name,
-                model=emb_provider.model_name,
-                dimensions=emb_provider.dimensions,
-            )
+            coll_name = vector_store.resolve_collection_name(emb_provider)
         except Exception as e:
             logger.warning(f"Failed to prepare collection for {provider_name}: {e}")
             return ProviderBenchmarkResult(

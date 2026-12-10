@@ -13,6 +13,8 @@ from disuruhsuruh_rag.vector_store import (
     BaseVectorStore,
     ChromaVectorStore,
     CollectionConfigurationError,
+    PromotionAmbiguousError,
+    PromotionNotAppliedError,
     QdrantVectorStore,
     VectorDimensionMismatchError,
     VectorStoreConfigurationError,
@@ -128,24 +130,35 @@ def test_factory_rejects_unknown_vector_store_provider():
 # ---------------------------------------------------------------------------
 # 2. Qdrant Collection Creation & Validation
 # ---------------------------------------------------------------------------
-def test_qdrant_ensure_collection_creates_with_cosine_and_dimensions():
+def test_qdrant_ensure_collection_resolves_alias_and_prepare_creates_cosine():
     from qdrant_client import models as qmodels
 
     mock_client = MagicMock()
-    mock_client.collection_exists.return_value = False
+    phys_name = "disuruhsuruh_gemini_gemini_embedding_001_8_v_tag1"
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=phys_name)]
+    )
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name=phys_name)]
+    )
     mock_client.get_collection.return_value = _make_qdrant_collection_info(size=8, distance="Cosine", points_count=0)
 
     store = QdrantVectorStore(client=mock_client)
     emb = MockEmbeddingProvider(dimensions=8)
     info = store.ensure_collection(emb)
 
-    expected_name = generate_collection_name("gemini", "gemini-embedding-001", 8)
-    assert info.name == expected_name
+    assert info.name == "disuruhsuruh_active"
     assert info.distance_metric == "cosine"
     assert info.record_count == 0
+    mock_client.create_collection.assert_not_called()
+    mock_client.update_collection_aliases.assert_not_called()
+
+    mock_client.collection_exists.return_value = False
+    staging_name = store.prepare_rebuild_collection(emb, rebuild_tag="tag2")
+    assert "_v_tag2" in staging_name
     mock_client.create_collection.assert_called_once()
     call_kwargs = mock_client.create_collection.call_args.kwargs
-    assert call_kwargs["collection_name"] == expected_name
+    assert call_kwargs["collection_name"] == staging_name
     assert call_kwargs["vectors_config"].size == 8
     assert call_kwargs["vectors_config"].distance == qmodels.Distance.COSINE
 
@@ -225,7 +238,12 @@ def test_qdrant_retrieval_missing_and_empty_collection_errors():
     with pytest.raises(CollectionNotFoundError):
         engine.retrieve("Apa saja layanan?")
 
-    mock_client.collection_exists.return_value = True
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name="phys_col")]
+    )
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name="phys_col")]
+    )
     mock_client.get_collection.return_value = _make_qdrant_collection_info(size=8, distance="Cosine", points_count=0)
     mock_client.count.return_value = SimpleNamespace(count=0)
     with pytest.raises(EmptyCollectionError):
@@ -246,22 +264,78 @@ def test_qdrant_error_translation():
 
 
 # ---------------------------------------------------------------------------
-# 4. Qdrant Force-Reindex Safety & Alias Promotion
+# 4. Qdrant Alias Lifecycle, Atomic Promotion, Retention & Reconciliation
 # ---------------------------------------------------------------------------
-def test_qdrant_force_reindex_uses_atomic_alias_promotion_and_cleans_old_collection():
+def test_qdrant_resolve_collection_name_and_ensure_collection_no_hidden_alias():
     mock_client = MagicMock()
-    store = QdrantVectorStore(client=mock_client)
+    store = QdrantVectorStore(collection_alias="disuruhsuruh_active", client=mock_client)
     emb = MockEmbeddingProvider(dimensions=8)
-    target_name = generate_collection_name("gemini", "gemini-embedding-001", 8)
+
+    assert store.resolve_collection_name(emb) == "disuruhsuruh_active"
+
+    # Missing alias fails clearly without creating collection or alias
+    mock_client.get_collections.return_value = SimpleNamespace(collections=[])
+    mock_client.get_aliases.return_value = SimpleNamespace(aliases=[])
+    with pytest.raises(VectorStoreError, match="does not exist"):
+        store.ensure_collection(emb)
+    mock_client.create_collection.assert_not_called()
+    mock_client.update_collection_aliases.assert_not_called()
+
+    # Physical collection with alias name rejected
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name="disuruhsuruh_active")]
+    )
+    with pytest.raises(VectorStoreError, match="conflicts with logical alias"):
+        store.ensure_collection(emb)
+
+
+def test_qdrant_initial_alias_creation_and_retention():
+    from qdrant_client import models as qmodels
+
+    mock_client = MagicMock()
+    store = QdrantVectorStore(collection_alias="disuruhsuruh_active", client=mock_client)
+    emb = MockEmbeddingProvider(dimensions=8)
+
+    mock_client.collection_exists.return_value = False
+    mock_client.get_aliases.return_value = SimpleNamespace(aliases=[])
+    mock_client.get_collections.return_value = SimpleNamespace(collections=[])
+    mock_client.get_collection.return_value = _make_qdrant_collection_info(size=8, distance="Cosine", points_count=9)
+    mock_client.count.return_value = SimpleNamespace(count=9)
+
+    result = index_knowledge_base(
+        embedding_provider=emb,
+        vector_store=store,
+        batch_size=5,
+        force_reindex=True,
+    )
+
+    assert result.success is True
+    assert result.collection_name == "disuruhsuruh_active"
+    mock_client.update_collection_aliases.assert_called_once()
+    ops = mock_client.update_collection_aliases.call_args.kwargs["change_aliases_operations"]
+    assert len(ops) == 1
+    assert isinstance(ops[0], qmodels.CreateAliasOperation)
+    assert ops[0].create_alias.alias_name == "disuruhsuruh_active"
+    assert "_v_" in ops[0].create_alias.collection_name
+    mock_client.delete_collection.assert_not_called()
+
+
+def test_qdrant_force_reindex_atomic_switch_retains_old_physical_collection():
+    from qdrant_client import models as qmodels
+
+    mock_client = MagicMock()
+    store = QdrantVectorStore(collection_alias="disuruhsuruh_active", client=mock_client)
+    emb = MockEmbeddingProvider(dimensions=8)
+    old_physical = "disuruhsuruh_gemini_gemini_embedding_001_8_v_old123"
 
     mock_client.collection_exists.return_value = False
     mock_client.get_collection.return_value = _make_qdrant_collection_info(size=8, distance="Cosine", points_count=9)
     mock_client.count.return_value = SimpleNamespace(count=9)
     mock_client.get_aliases.return_value = SimpleNamespace(
-        aliases=[SimpleNamespace(alias_name=target_name, collection_name=f"{target_name}_tmp_old123")]
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=old_physical)]
     )
     mock_client.get_collections.return_value = SimpleNamespace(
-        collections=[SimpleNamespace(name=f"{target_name}_tmp_old123")]
+        collections=[SimpleNamespace(name=old_physical)]
     )
 
     result = index_knowledge_base(
@@ -272,22 +346,96 @@ def test_qdrant_force_reindex_uses_atomic_alias_promotion_and_cleans_old_collect
     )
 
     assert result.success is True
-    assert result.collection_name == target_name
+    assert result.collection_name == "disuruhsuruh_active"
     mock_client.update_collection_aliases.assert_called_once()
-    op = mock_client.update_collection_aliases.call_args.kwargs["change_aliases_operations"][0]
-    assert op.create_alias.alias_name == target_name
-    assert "_tmp_" in op.create_alias.collection_name
-    mock_client.delete_collection.assert_called_once_with(collection_name=f"{target_name}_tmp_old123")
+    ops = mock_client.update_collection_aliases.call_args.kwargs["change_aliases_operations"]
+    assert len(ops) == 2
+    assert isinstance(ops[0], qmodels.DeleteAliasOperation)
+    assert ops[0].delete_alias.alias_name == "disuruhsuruh_active"
+    assert isinstance(ops[1], qmodels.CreateAliasOperation)
+    assert ops[1].create_alias.alias_name == "disuruhsuruh_active"
+    assert ops[1].create_alias.collection_name != old_physical
+    # Previous physical collection must be retained for rollback
+    mock_client.delete_collection.assert_not_called()
 
 
-def test_qdrant_force_reindex_failure_cleans_staging_without_touching_active_alias():
+def test_qdrant_reconciliation_outcomes_and_cleanup_guards():
     mock_client = MagicMock()
-    store = QdrantVectorStore(client=mock_client)
+    store = QdrantVectorStore(collection_alias="disuruhsuruh_active", client=mock_client)
     emb = MockEmbeddingProvider(dimensions=8)
+    old_physical = "col_v_old"
+    staging = "col_v_new"
+
+    mock_client.get_collection.return_value = _make_qdrant_collection_info(size=8, distance="Cosine", points_count=9)
+
+    # 1. Timeout where server actually PROMOTED -> returns target alias without deleting staging
+    mock_client.get_aliases.side_effect = [
+        SimpleNamespace(aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=old_physical)]),
+        SimpleNamespace(aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=staging)]),
+    ]
+    mock_client.get_collections.side_effect = [
+        SimpleNamespace(collections=[SimpleNamespace(name=old_physical), SimpleNamespace(name=staging)]),
+        SimpleNamespace(collections=[SimpleNamespace(name=old_physical), SimpleNamespace(name=staging)]),
+    ]
+    mock_client.update_collection_aliases.side_effect = TimeoutError("read timeout")
+
+    promoted = store.promote_rebuild_collection(staging, "disuruhsuruh_active", emb)
+    assert promoted == "disuruhsuruh_active"
+    mock_client.delete_collection.assert_not_called()
+
+    # 2. Failed switch where alias still points to old_physical -> NOT_PROMOTED
+    mock_client.get_aliases.side_effect = None
+    mock_client.get_collections.side_effect = None
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=old_physical)]
+    )
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name=old_physical), SimpleNamespace(name=staging)]
+    )
+    with pytest.raises(PromotionNotAppliedError):
+        store.promote_rebuild_collection(staging, "disuruhsuruh_active", emb)
+    assert store.is_staging_safe_to_cleanup(staging, "disuruhsuruh_active") is True
+
+    # 3. Inspection failure -> AMBIGUOUS and staging must NOT be cleaned up
+    mock_client.get_aliases.side_effect = [
+        SimpleNamespace(aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=old_physical)]),
+        RuntimeError("network unreachable"),
+    ]
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name=old_physical), SimpleNamespace(name=staging)]
+    )
+    with pytest.raises(PromotionAmbiguousError):
+        store.promote_rebuild_collection(staging, "disuruhsuruh_active", emb)
+
+    mock_client.get_aliases.side_effect = RuntimeError("network unreachable")
+    assert store.is_staging_safe_to_cleanup(staging, "disuruhsuruh_active") is False
+
+    # 4. cleanup_collection refuses to delete active physical collection or alias
+    mock_client.get_aliases.side_effect = None
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=old_physical)]
+    )
+    with pytest.raises(VectorStoreError, match="Refusing to delete"):
+        store.cleanup_collection(old_physical)
+    with pytest.raises(VectorStoreError, match="Refusing to delete"):
+        store.cleanup_collection("disuruhsuruh_active")
+    mock_client.delete_collection.assert_not_called()
+
+
+def test_qdrant_force_reindex_failure_cleans_staging_when_previous_active_intact():
+    mock_client = MagicMock()
+    store = QdrantVectorStore(collection_alias="disuruhsuruh_active", client=mock_client)
+    emb = MockEmbeddingProvider(dimensions=8)
+    old_physical = "col_v_old"
 
     mock_client.collection_exists.side_effect = [False, True]
     mock_client.upsert.side_effect = RuntimeError("qdrant write failure")
-    mock_client.get_aliases.return_value = SimpleNamespace(aliases=[])
+    mock_client.get_aliases.return_value = SimpleNamespace(
+        aliases=[SimpleNamespace(alias_name="disuruhsuruh_active", collection_name=old_physical)]
+    )
+    mock_client.get_collections.return_value = SimpleNamespace(
+        collections=[SimpleNamespace(name=old_physical)]
+    )
 
     with pytest.raises(IndexingPipelineError, match="Indexing interrupted"):
         index_knowledge_base(

@@ -163,12 +163,8 @@ def index_knowledge_base(
     if not documents:
         raise IndexingPipelineError("No documents were produced by document processing.")
 
-    # 4. Determine target collection name and obtain working collection
-    target_collection_name = collection_module.generate_collection_name(
-        provider_name=provider.provider_name,
-        model_name=provider.model_name,
-        dimensions=provider.dimensions,
-    )
+    # 4. Determine target collection/alias name and obtain working collection
+    target_collection_name = store.resolve_collection_name(provider)
 
     temp_collection_name: Optional[str] = None
     if force_reindex:
@@ -259,8 +255,9 @@ def index_knowledge_base(
 
         except Exception as e:
             elapsed = time.perf_counter() - start_time
-            # Cleanup failed temp collection to prevent clutter; existing active collection was untouched
-            store.cleanup_collection(temp_collection_name)
+            # Clean up staging ONLY when reconciliation proves it is inactive and safe to remove
+            if store.is_staging_safe_to_cleanup(temp_collection_name, target_collection_name):
+                store.cleanup_collection(temp_collection_name)
             raise IndexingPipelineError(f"Safe force re-index validation/promotion failed: {e}") from e
 
     elapsed = time.perf_counter() - start_time
