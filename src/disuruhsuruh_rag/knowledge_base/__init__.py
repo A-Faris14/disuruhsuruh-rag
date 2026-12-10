@@ -5,6 +5,7 @@ from disuruhsuruh_rag.knowledge_base.loader import (
     KnowledgeBaseLoadError,
     load_knowledge_base,
     load_knowledge_documents,
+    load_knowledge_documents_from_paths,
 )
 from disuruhsuruh_rag.knowledge_base.validators import (
     KnowledgeBaseValidationError,
@@ -17,6 +18,7 @@ __all__ = [
     "KnowledgeDocument",
     "load_knowledge_base",
     "load_knowledge_documents",
+    "load_knowledge_documents_from_paths",
     "KnowledgeBaseLoadError",
     "KnowledgeBaseValidationError",
     "validate_faq_collection",

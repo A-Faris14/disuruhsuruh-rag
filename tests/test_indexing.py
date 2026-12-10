@@ -561,3 +561,125 @@ def test_force_reindex_document_format_replaces_faq_collection(tmp_path: Path, t
     col = temp_chroma_store.client.get_collection(doc_res.collection_name)
     records = col.get()
     assert set(records["ids"]) == {"KB001", "KB002"}
+
+
+# ---------------------------------------------------------------------------
+# 14. Multi-source KnowledgeDocument indexing & safety boundaries
+# ---------------------------------------------------------------------------
+def test_index_multiple_document_files_preserves_counts_and_domain_metadata(
+    tmp_path: Path, temp_chroma_store: ChromaVectorStore
+):
+    biz_file = tmp_path / "business_kb.json"
+    web_file = tmp_path / "website_kb.json"
+    biz_payload = _sample_knowledge_documents_payload()
+    web_payload = [
+        {
+            "id": "WEB-001",
+            "title": "Panduan Pemesanan Website",
+            "section": "Alur Pemesanan Website",
+            "category": "website_order_flow",
+            "content": "Pelanggan dapat memesan layanan langsung melalui browser tanpa akun.",
+            "keywords": ["cara pesan", "website"],
+            "source": "Website Knowledge Base v1.0",
+            "domain": "website_usage",
+            "audience": "customer",
+            "status": "official",
+            "version": 1,
+        }
+    ]
+    biz_file.write_text(json.dumps(biz_payload), encoding="utf-8")
+    web_file.write_text(json.dumps(web_payload), encoding="utf-8")
+
+    provider = MockEmbeddingProvider(dimensions=32)
+    result = index_knowledge_base(
+        embedding_provider=provider,
+        vector_store=temp_chroma_store,
+        kb_format="document",
+        knowledge_base_paths=[biz_file, web_file],
+    )
+
+    assert result.success is True
+    assert result.faq_entries_count is None
+    assert result.documents_count == 3
+    assert result.indexed_records_count == 3
+
+    col = temp_chroma_store.client.get_collection(result.collection_name)
+    records = col.get(include=["metadatas"])
+    assert set(records["ids"]) == {"KB001", "KB002", "WEB-001"}
+    domains = {m["domain"] for m in records["metadatas"]}
+    assert domains == {"business", "website_usage"}
+    assert all(m["audience"] == "customer" for m in records["metadatas"])
+
+
+def test_index_multi_source_rejects_faq_and_conflicts_before_mutation(tmp_path: Path):
+    f1 = tmp_path / "a.json"
+    f2 = tmp_path / "b.json"
+    f1.write_text("[]", encoding="utf-8")
+    f2.write_text("[]", encoding="utf-8")
+
+    mock_store = MagicMock()
+    provider = MockEmbeddingProvider(dimensions=16)
+
+    with pytest.raises(IndexingPipelineError, match="not supported for 'faq'"):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="faq",
+            knowledge_base_paths=[f1, f2],
+        )
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()
+
+    with pytest.raises(IndexingPipelineError, match="Conflicting path arguments"):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="document",
+            knowledge_base_path=f1,
+            knowledge_base_paths=[f1, f2],
+        )
+    mock_store.ensure_collection.assert_not_called()
+
+    with pytest.raises(IndexingPipelineError, match="cannot be empty"):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="document",
+            knowledge_base_paths=[],
+        )
+    mock_store.ensure_collection.assert_not_called()
+
+
+def test_index_multi_source_failure_in_any_file_causes_zero_store_mutation(tmp_path: Path):
+    valid_file = tmp_path / "valid.json"
+    dup_file = tmp_path / "dup.json"
+    bad_file = tmp_path / "bad.json"
+
+    valid_file.write_text(json.dumps(_sample_knowledge_documents_payload()), encoding="utf-8")
+    dup_file.write_text(json.dumps([_sample_knowledge_documents_payload()[0]]), encoding="utf-8")
+    bad_file.write_text("{not valid json", encoding="utf-8")
+
+    mock_store = MagicMock()
+    provider = MockEmbeddingProvider(dimensions=16)
+
+    # Cross-file duplicate ID
+    with pytest.raises(IndexingPipelineError, match="KB001"):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="document",
+            knowledge_base_paths=[valid_file, dup_file],
+        )
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()
+
+    # Malformed second file
+    with pytest.raises(IndexingPipelineError):
+        index_knowledge_base(
+            embedding_provider=provider,
+            vector_store=mock_store,
+            kb_format="document",
+            knowledge_base_paths=[valid_file, bad_file],
+        )
+    mock_store.ensure_collection.assert_not_called()
+    mock_store.prepare_rebuild_collection.assert_not_called()

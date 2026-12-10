@@ -4,7 +4,7 @@ import logging
 import time
 import uuid
 from pathlib import Path
-from typing import List, Literal, Optional, Union
+from typing import List, Literal, Optional, Sequence, Union
 
 from disuruhsuruh_rag.config.settings import Settings, get_settings
 from disuruhsuruh_rag.document_processing.models import ProcessedDocument
@@ -21,6 +21,7 @@ from disuruhsuruh_rag.indexing.models import IndexingResult
 from disuruhsuruh_rag.knowledge_base.loader import (
     load_knowledge_base,
     load_knowledge_documents,
+    load_knowledge_documents_from_paths,
 )
 from disuruhsuruh_rag.vector_store.base import BaseVectorStore
 from disuruhsuruh_rag.vector_store import collection as collection_module
@@ -45,6 +46,7 @@ def index_knowledge_base(
     force_reindex: bool = False,
     kb_format: Optional[Literal["faq", "document"]] = None,
     knowledge_base_path: Optional[Union[Path, str]] = None,
+    knowledge_base_paths: Optional[Sequence[Union[Path, str]]] = None,
 ) -> IndexingResult:
     """Orchestrate end-to-end indexing of the knowledge base into ChromaDB.
 
@@ -85,7 +87,33 @@ def index_knowledge_base(
             f"Unsupported knowledge base format: {resolved_format!r}. Expected 'faq' or 'document'."
         )
 
-    resolved_path = Path(knowledge_base_path) if knowledge_base_path is not None else Path(cfg.knowledge_base_path)
+    if knowledge_base_path is not None and knowledge_base_paths is not None:
+        raise IndexingPipelineError(
+            "Conflicting path arguments: provide either 'knowledge_base_path' or "
+            "'knowledge_base_paths', not both."
+        )
+
+    if knowledge_base_paths is not None:
+        if isinstance(knowledge_base_paths, (str, Path)):
+            raise IndexingPipelineError(
+                "'knowledge_base_paths' must be a sequence of paths, not a single string or Path."
+            )
+        if len(knowledge_base_paths) == 0:
+            raise IndexingPipelineError("knowledge_base_paths cannot be empty.")
+        if resolved_format == "faq" and len(knowledge_base_paths) > 1:
+            raise IndexingPipelineError(
+                "Multiple knowledge base paths are not supported for 'faq' format. "
+                "Use a single path for 'faq' or switch to 'document' format."
+            )
+        resolved_paths: Optional[Sequence[Union[Path, str]]] = list(knowledge_base_paths)
+        resolved_path = Path(resolved_paths[0])
+    else:
+        resolved_paths = None
+        resolved_path = (
+            Path(knowledge_base_path)
+            if knowledge_base_path is not None
+            else Path(cfg.knowledge_base_path)
+        )
 
     # 1. Initialize dependencies
     try:
@@ -117,7 +145,10 @@ def index_knowledge_base(
         faq_entries_count = len(faq_entries)
     else:
         try:
-            kb_docs = load_knowledge_documents(path=resolved_path)
+            if resolved_paths is not None:
+                kb_docs = load_knowledge_documents_from_paths(resolved_paths)
+            else:
+                kb_docs = load_knowledge_documents(path=resolved_path)
         except Exception as e:
             raise IndexingPipelineError(f"Failed to load knowledge documents: {e}") from e
 

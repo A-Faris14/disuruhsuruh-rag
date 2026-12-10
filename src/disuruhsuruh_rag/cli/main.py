@@ -64,8 +64,12 @@ def create_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--kb-path",
+        action="append",
         default=None,
-        help="Path file JSON pangkalan pengetahuan opsional untuk menimpa Settings.",
+        help=(
+            "Path file JSON pangkalan pengetahuan opsional untuk menimpa Settings. "
+            "Dapat diulang beberapa kali untuk format 'document'."
+        ),
     )
     parser.add_argument(
         "--debug",
@@ -101,7 +105,10 @@ def main(argv: Optional[List[str]] = None) -> int:
             if args.kb_format is not None:
                 index_kwargs["kb_format"] = args.kb_format
             if args.kb_path is not None:
-                index_kwargs["knowledge_base_path"] = args.kb_path
+                if len(args.kb_path) == 1:
+                    index_kwargs["knowledge_base_path"] = args.kb_path[0]
+                else:
+                    index_kwargs["knowledge_base_paths"] = args.kb_path
             result = index_knowledge_base(**index_kwargs)
             print(
                 f"[SUKSES] Pengindeksan berhasil!\n"

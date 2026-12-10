@@ -2,7 +2,7 @@
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple, Type, TypeVar, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Type, TypeVar, Union
 from pydantic import BaseModel, ValidationError
 
 from disuruhsuruh_rag.config.settings import Settings, get_settings
@@ -146,3 +146,38 @@ def load_knowledge_documents(path: Union[Path, str]) -> List[KnowledgeDocument]:
     )
     validate_knowledge_document_collection(validated_docs)
     return validated_docs
+
+
+def load_knowledge_documents_from_paths(
+    paths: Sequence[Union[Path, str]],
+) -> List[KnowledgeDocument]:
+    """Load, combine, and validate KnowledgeDocument entries across multiple JSON files.
+
+    Preserves the input file order and document order within each file, while enforcing
+    global ID uniqueness across all loaded files.
+
+    Args:
+        paths: Sequence of paths to structured knowledge document JSON files.
+
+    Returns:
+        Combined list of validated KnowledgeDocument objects. Returns [] when paths is empty.
+
+    Raises:
+        KnowledgeBaseLoadError: If paths is a single str/Path instead of a sequence, or any
+                                file fails loading or schema validation.
+        KnowledgeBaseValidationError: If duplicate document IDs exist within or across files.
+    """
+    if isinstance(paths, (str, Path)):
+        raise KnowledgeBaseLoadError(
+            "paths must be a sequence of file paths, not a single string or Path."
+        )
+
+    if not paths:
+        return []
+
+    combined_docs: List[KnowledgeDocument] = []
+    for path in paths:
+        combined_docs.extend(load_knowledge_documents(path))
+
+    validate_knowledge_document_collection(combined_docs)
+    return combined_docs

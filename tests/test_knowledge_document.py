@@ -15,6 +15,7 @@ from disuruhsuruh_rag.knowledge_base import (
     KnowledgeBaseValidationError,
     KnowledgeDocument,
     load_knowledge_documents,
+    load_knowledge_documents_from_paths,
 )
 
 
@@ -347,3 +348,81 @@ def test_load_knowledge_documents_duplicate_ids_raise_validation_error(tmp_path:
     with pytest.raises(KnowledgeBaseValidationError) as excinfo:
         load_knowledge_documents(kb_file)
     assert "KB001" in str(excinfo.value)
+
+
+# ---------------------------------------------------------------------------
+# 5. Multi-Source KnowledgeDocument Loader
+# ---------------------------------------------------------------------------
+def test_load_knowledge_documents_from_paths_preserves_order_and_metadata(tmp_path: Path):
+    file1 = tmp_path / "business.json"
+    file2 = tmp_path / "website.json"
+    file1.write_text(
+        json.dumps(
+            [
+                _valid_payload(id="BIZ-002", domain="business_services", source="Business KB v1.0"),
+                _valid_payload(id="BIZ-001", domain="business_services", source="Business KB v1.0"),
+            ]
+        ),
+        encoding="utf-8",
+    )
+    file2.write_text(
+        json.dumps(
+            [
+                _valid_payload(id="WEB-001", domain="website_usage", source="Website KB v1.0"),
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = load_knowledge_documents_from_paths([file1, file2])
+    assert [d.id for d in loaded] == ["BIZ-002", "BIZ-001", "WEB-001"]
+    assert [d.domain for d in loaded] == ["business_services", "business_services", "website_usage"]
+    assert [d.source for d in loaded] == ["Business KB v1.0", "Business KB v1.0", "Website KB v1.0"]
+
+
+def test_load_knowledge_documents_from_paths_detects_cross_file_duplicate_ids(tmp_path: Path):
+    file1 = tmp_path / "part1.json"
+    file2 = tmp_path / "part2.json"
+    file1.write_text(json.dumps([_valid_payload(id="DOC-001")]), encoding="utf-8")
+    file2.write_text(json.dumps([_valid_payload(id="DOC-001", title="Duplicate Across File")]), encoding="utf-8")
+
+    with pytest.raises(KnowledgeBaseValidationError) as excinfo:
+        load_knowledge_documents_from_paths([file1, file2])
+    assert "DOC-001" in str(excinfo.value)
+
+
+def test_load_knowledge_documents_from_paths_empty_and_invalid_inputs(tmp_path: Path):
+    assert load_knowledge_documents_from_paths([]) == []
+
+    with pytest.raises(KnowledgeBaseLoadError):
+        load_knowledge_documents_from_paths("single_string_path.json")  # type: ignore[arg-type]
+
+    valid_file = tmp_path / "valid.json"
+    bad_file = tmp_path / "bad.json"
+    valid_file.write_text(json.dumps([_valid_payload(id="BIZ-001")]), encoding="utf-8")
+    bad_file.write_text("{broken json", encoding="utf-8")
+
+    with pytest.raises(KnowledgeBaseLoadError) as excinfo:
+        load_knowledge_documents_from_paths([valid_file, bad_file])
+    assert "Invalid JSON syntax" in str(excinfo.value)
+
+    bad_schema_file = tmp_path / "bad_schema.json"
+    payload = _valid_payload(id="WEB-001")
+    del payload["domain"]
+    bad_schema_file.write_text(json.dumps([payload]), encoding="utf-8")
+
+    with pytest.raises(KnowledgeBaseLoadError) as excinfo_schema:
+        load_knowledge_documents_from_paths([valid_file, bad_schema_file])
+    assert "domain" in str(excinfo_schema.value)
+
+
+def test_load_official_business_and_website_kbs_combined():
+    project_root = Path(__file__).resolve().parents[1]
+    biz_path = project_root / "data" / "knowledge_base" / "business_kb.json"
+    web_path = project_root / "data" / "knowledge_base" / "website_kb.json"
+
+    combined = load_knowledge_documents_from_paths([biz_path, web_path])
+    assert len(combined) == 29
+    assert len({d.id for d in combined}) == 29
+    assert {d.domain for d in combined} == {"business_services", "website_usage"}
+    assert {d.source for d in combined} == {"Business Knowledge Base v1.0", "Website Knowledge Base v1.0"}

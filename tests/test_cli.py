@@ -495,3 +495,57 @@ def test_main_explicit_kb_format_without_path(capsys):
         mock_index.assert_called_once_with(force_reindex=False, kb_format="faq")
 
 
+def test_main_repeated_kb_path_forwards_knowledge_base_paths(capsys):
+    """Verify repeated --kb-path forwards knowledge_base_paths list for multi-source indexing."""
+    mock_result = IndexingResult(
+        collection_name="disuruhsuruh_kb_gemini",
+        embedding_provider="gemini",
+        embedding_model="gemini-embedding-001",
+        embedding_dimensions=3072,
+        faq_entries_count=None,
+        documents_count=29,
+        indexed_records_count=29,
+        batch_size=16,
+        force_reindex=True,
+        success=True,
+        duration_seconds=2.50,
+    )
+    with patch("disuruhsuruh_rag.cli.main.index_knowledge_base", return_value=mock_result) as mock_index:
+        exit_code = main([
+            "--force-reindex",
+            "--kb-format",
+            "document",
+            "--kb-path",
+            "data/knowledge_base/business_kb.json",
+            "--kb-path",
+            "data/knowledge_base/website_kb.json",
+        ])
+        assert exit_code == 0
+        mock_index.assert_called_once_with(
+            force_reindex=True,
+            kb_format="document",
+            knowledge_base_paths=[
+                "data/knowledge_base/business_kb.json",
+                "data/knowledge_base/website_kb.json",
+            ],
+        )
+        captured = capsys.readouterr().out
+        assert "29" in captured
+
+
+def test_main_repeated_kb_path_with_faq_format_fails_cleanly(capsys):
+    """Verify repeated --kb-path with faq format fails with exit code 1."""
+    exit_code = main([
+        "--index",
+        "--kb-format",
+        "faq",
+        "--kb-path",
+        "data/a.json",
+        "--kb-path",
+        "data/b.json",
+    ])
+    assert exit_code == 1
+    err = capsys.readouterr().err
+    assert "Multiple knowledge base paths are not supported" in err
+
+
