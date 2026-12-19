@@ -12,7 +12,7 @@ This roadmap is a living plan and may evolve as technical findings, business nee
 |---|---|---|
 | **V1** | CLI-Based RAG Foundation | **Completed** |
 | **V2** | API Integration | **Completed** |
-| **V3** | Integration and Deployment | **In Progress** |
+| **V3** | Integration and Deployment | **Completed (Backend API & Official KB Deployed; External Website Acceptance Managed Separately)** |
 | **V4** | Improvement and Optimization | **Planned / Tentative** |
 
 ---
@@ -67,24 +67,24 @@ Expose the existing shared RAG service over HTTP using FastAPI so external clien
 
 ## V3 — Integration and Deployment
 
-**Status:** In Progress
+**Status:** Completed (Backend API & Official KB Deployed; External Website Acceptance Managed Separately)
 
 ### Goal
-Deploy the standalone V2 RAG API, integrate it with the DISURUHSURUH website backend, and verify end-to-end operation for prototype/demo use.
+Deploy the standalone V2 RAG API, migrate the official Business & Website Knowledge Bases to Qdrant Cloud, harden public response quality, and hand over the production API to the website team for prototype/academic use.
 
 ### Prerequisites
 - V2 FastAPI wrapper implemented, tested, and verified (completed).
 
-### Progress & Remaining Scope
+### Delivered Outcome
 - **Completed:**
   - Vector store abstraction (`BaseVectorStore`, `create_vector_store()`) and remote Qdrant integration (`QdrantVectorStore`, commit `09c8af4`) alongside existing local ChromaDB support.
-  - Live Qdrant Cloud indexing and retrieval verification (`9` experimental FAQ entries).
-  - Public deployment on Render Free (`https://disuruhsuruh-rag-api.onrender.com`, Blueprint `disuruhsuruh-rag-blueprint`, `2026-12-09`) with `/health`, `/ready`, `/chat`, `/docs`, and `/openapi.json` manually verified.
-  - Website API Integration Handover completed (Base URL, endpoint contract, request/response examples, Node.js integration example, Swagger/OpenAPI URLs, and server-side Bearer token shared via private channel).
-- **Pending / In Progress:**
-  - Website Backend (Node.js/Express) integration with the deployed RAG API.
-  - End-to-end website acceptance testing (not started).
-  - Business-owner approval and re-indexing of official FAQ knowledge base content (replacing experimental FAQs).
+  - Public deployment on Render Free (`https://disuruhsuruh-rag-api.onrender.com`, Blueprint `disuruhsuruh-rag-blueprint`, initial checkpoint `2026-12-09`) with `/health`, `/ready`, `/chat`, `/docs`, and `/openapi.json` verified.
+  - Structured `KnowledgeDocument` schema, multi-source loader/indexing (`929d725`), and atomic Qdrant alias promotion (`854f9ed`) for `disuruhsuruh_active`.
+  - Official Knowledge Base migration (`29` documents total: `14` from `business_kb.json` + `15` from `website_kb.json`, preserving legacy `9`-entry physical collection for rollback).
+  - Answer completeness & citation grounding (`1329a5c`, raising `llm_max_tokens` to `1536` and aligning prompts with `BIZ-*`/`WEB-*` IDs) and public citation sanitization (`ca36a3e`, stripping internal IDs from public `ChatResponse.answer` while preserving `PublicSource` traceability).
+  - Final technical acceptance & team handover documentation ([FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md), `da9d32d`).
+- **External / Out-of-Repo Dependency:**
+  - Live website UI and Aidis widget end-to-end acceptance testing are maintained externally in the website frontend/backend repository by the frontend team.
 
 ---
 

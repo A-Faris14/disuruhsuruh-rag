@@ -2,19 +2,19 @@
 
 This document records the historical development progress of the **DISURUHSURUH RAG Chatbot** by major version and captures the verified current state of the repository for future development sessions.
 
-For project overview and CLI usage, see [README.md](../README.md). For forward-looking plans, see [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md). For the latest deployment record, see [DEPLOYMENT_CHECKPOINT.md](./DEPLOYMENT_CHECKPOINT.md).
+For project overview and usage, see [README.md](../README.md). For forward-looking plans, see [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md). For the final acceptance and handover record, see [FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md) (and [DEPLOYMENT_CHECKPOINT.md](./DEPLOYMENT_CHECKPOINT.md) for the earlier 2026-12-09 baseline).
 
 ---
 
 ## A. Project Context
 
-- **Project Purpose**: Customer service Retrieval-Augmented Generation (RAG) chatbot for **DISURUHSURUH**, an Indonesian UMKM business in Samarinda, East Kalimantan, covering services such as *Antar Barang*, *Titip Beli*, *Bersih-Bersih*, and general service procedures.
+- **Project Purpose**: Customer service Retrieval-Augmented Generation (RAG) chatbot for **DISURUHSURUH**, an Indonesian UMKM business in Samarinda, East Kalimantan, covering services such as *Antar Barang*, *Titip Beli*, *Pickup*, *Cleaning*, *Cuci Tandon*, and website usage procedures.
 - **Technical Approach**: Pure, modular Python (`>=3.10`) using Pydantic Settings, interchangeable vector stores (local persistent ChromaDB and remote Qdrant Cloud), interchangeable embedding providers, and interchangeable LLM providers. The project deliberately avoids heavyweight orchestration frameworks such as LangChain and LlamaIndex.
 - **Architectural Principles**:
-  - **Strict Grounding**: Answers must be grounded in retrieved FAQ documents; unverified policies, pricing, or hours must not be hallucinated.
+  - **Strict Grounding**: Answers must be grounded in retrieved knowledge documents; unverified policies, pricing, or hours must not be hallucinated.
   - **Explicit Indexing**: Knowledge-base indexing is an explicit operation and must never be triggered automatically during application startup.
-  - **Interface Decoupling**: Core RAG orchestration and shared service initialization remain decoupled from delivery interfaces (both the CLI and the FastAPI REST API are implemented as separate delivery interfaces).
-- **Scope Boundaries**: The RAG chatbot handles FAQ-grounded informational Q&A and insufficient-context escalation only. Website UI, order management, and transactional business logic remain separate.
+  - **Interface Decoupling**: Core RAG orchestration and shared service initialization remain decoupled from delivery interfaces (both the FastAPI REST API and the CLI are implemented as separate delivery interfaces).
+- **Scope Boundaries**: The RAG chatbot handles grounded informational Q&A and insufficient-context escalation only. Website UI, order management, and transactional business logic remain separate.
 
 ---
 
@@ -99,39 +99,43 @@ Expose the existing shared RAG service (`disuruhsuruh_rag.service`) over HTTP vi
 
 ---
 
-## D. V3 and V4 (In Progress / Planned)
+## D. V3 and V4 (Completed / Planned)
 
-- **V3 — Integration and Deployment (In Progress — API Deployed & Handed Over; Website Integration Pending)**:
+- **V3 — Integration and Deployment (Completed — Backend API & Official KB Deployed; External Website Testing Managed Separately)**:
   - **Vector Store Abstraction & Qdrant Integration (`09c8af4`, 2026-12-07 — `feat: add Qdrant vector store integration`)**:
     - Added backend-independent `BaseVectorStore` protocol ([vector_store/base.py](../src/disuruhsuruh_rag/vector_store/base.py)), `VectorSearchMatch` / `VectorStoreConfigurationError` ([vector_store/models.py](../src/disuruhsuruh_rag/vector_store/models.py)), and `create_vector_store()` factory ([vector_store/factory.py](../src/disuruhsuruh_rag/vector_store/factory.py)).
     - Refactored `ChromaVectorStore` ([vector_store/chroma.py](../src/disuruhsuruh_rag/vector_store/chroma.py)) and implemented `QdrantVectorStore` ([vector_store/qdrant.py](../src/disuruhsuruh_rag/vector_store/qdrant.py)) using `qdrant-client>=1.12.0`, cosine distance, payload preservation, and alias-based `force_reindex` promotion.
     - Extended `Settings` ([config/settings.py](../src/disuruhsuruh_rag/config/settings.py)) with `VECTOR_STORE_PROVIDER` (default `chroma`), `QDRANT_URL`, and `QDRANT_API_KEY`, and wired `service`, `retrieval`, `indexing`, and `evaluation` to `BaseVectorStore`.
-  - **Qdrant Cloud Live Connection, Indexing & Retrieval Verification (2026-12-07)**:
-    - Verified live Qdrant Cloud Free cluster connectivity (`get_collections()`), indexed the `9` experimental FAQ entries via `python -m disuruhsuruh_rag.cli --index`, verified remote metadata (`3072` dims, `cosine`, `9` points), and verified live domain retrieval and out-of-domain `insufficient_context` responses.
-  - **Render Configuration Alignment (`b16fa04`, 2026-12-07 — `chore: align Render configuration with Qdrant`)**:
-    - Updated [render.yaml](../render.yaml) (building on `2e128c5`) to `VECTOR_STORE_PROVIDER=qdrant`, `buildCommand: pip install .`, `/ready` health check, `1` Uvicorn worker, and `sync: false` secrets (`QDRANT_URL`, `QDRANT_API_KEY`, `API_BEARER_TOKEN`, `GEMINI_API_KEY`, `GROQ_API_KEY`), with matching documentation in [README.md](../README.md).
-  - **Milestone 4 — Public Render Deployment & Website Handover (`2026-12-09`)**:
-    - Deployed `disuruhsuruh-rag-api` (`disuruhsuruh-rag-blueprint`) on Render Free at `https://disuruhsuruh-rag-api.onrender.com` with Qdrant Cloud, Gemini embeddings, and Groq LLM.
-    - Manually verified `GET /health` (`200`), `GET /ready` (`200`), `POST /chat` (`200` `answered` for domain query, `200` `insufficient_context` for `"Siapa presiden pertama Indonesia?"`, `401` for missing/invalid tokens), raw UTF-8 byte encoding, and public Swagger/OpenAPI endpoints (`/docs`, `/openapi.json`).
-    - Completed Website API Integration Handover (Base URL, contract, examples, Node.js integration snippet, Swagger/OpenAPI URLs, and private-channel Bearer token). Website integration (`PENDING / IN PROGRESS`) and end-to-end acceptance testing (`NOT STARTED`) remain.
+  - **Initial Qdrant Cloud & Render Free Deployment (`b16fa04`, 2026-12-07 to 2026-12-09)**:
+    - Verified live Qdrant Cloud Free cluster connectivity (`9` experimental FAQ entries) and deployed `disuruhsuruh-rag-api` on Render Free at `https://disuruhsuruh-rag-api.onrender.com` (see historical snapshot [DEPLOYMENT_CHECKPOINT.md](./DEPLOYMENT_CHECKPOINT.md)).
+  - **Structured Knowledge Base & Multi-Source Indexing (`26ad838`, `975a6f5`, `2e158e6`, `929d725`, 2026-12-09 to 2026-12-10)**:
+    - Implemented `KnowledgeDocument` schema/processor, dedicated loader, and multi-source indexing (`--kb-format document` with multiple `--kb-path` flags).
+    - Added approved official datasets: `data/knowledge_base/business_kb.json` (`14` documents, `BIZ-001`–`BIZ-014`) and `data/knowledge_base/website_kb.json` (`15` documents, `WEB-001`–`WEB-015`), separated via `domain` metadata (`business_services` vs. `website_usage`).
+  - **Qdrant Alias Lifecycle & 29-Document Migration (`854f9ed`, 2026-12-10)**:
+    - Implemented `QDRANT_COLLECTION_ALIAS` (default `disuruhsuruh_active`), versioned physical collections, atomic alias switching (`DeleteAliasOperation` + `CreateAliasOperation`), promotion reconciliation, and cleanup guards.
+    - Migrated all `29` official documents into a versioned physical collection promoted behind `disuruhsuruh_active` while preserving the legacy `9`-entry physical collection for rollback.
+  - **Answer Quality & Public Citation Sanitization (`1329a5c`, `ca36a3e`, 2026-12-10)**:
+    - Raised default `llm_max_tokens` from `512` to `1536`, replaced legacy `[FAQ001]` prompt guidance with exact `BIZ-*`/`WEB-*` ID instructions and reference-vs-final pricing disclaimers (`1329a5c`); verified `16 PASS, 1 PARTIAL, 0 FAIL` (0 truncations, 0 citation errors) in Phase 3C/3D.
+    - Added `_strip_public_citations()` in `ChatResponse.from_rag_response()` (`ca36a3e`) to hide internal document IDs from public `/chat` responses while preserving `PublicSource` metadata and internal `RAGResponse` traceability; verified live on Render in Phase 4E.
+  - **Final Acceptance & Handover (`da9d32d`, 2026-12-10)**:
+    - Added [FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md) consolidating final architecture, contracts, test/evaluation evidence, operational procedures, and limitations.
 - **V4 — Improvement and Optimization (Planned / Tentative)**: Potential future work on retrieval threshold calibration, knowledge-base management workflows, observability, and performance/reliability tuning based on operational feedback.
 
 ---
 
 ## E. Current Project State
 
-- **Current Major Version & Status**: **V1 (Completed)**; **V2 (Completed)**; **V3 (In Progress — API Deployed & Handed Over on `2026-12-09`; Website Integration Pending)**.
-- **Deployment Checkpoint Date:** `2026-12-09` (see [DEPLOYMENT_CHECKPOINT.md](./DEPLOYMENT_CHECKPOINT.md)).
-- **Latest Verified Code Checkpoint & Git State**:
-  - **Latest verified code checkpoint**: `b16fa04dc0891e51361b35269a610c56bc4da220` (`b16fa04` — `chore: align Render configuration with Qdrant`), building on `09c8af4` (`feat: add Qdrant vector store integration`), `2e128c5` (`feat: add Render deployment configuration`), `00883bf` (`chore: finalize packaging and clean environment verification`), `836c72f` (`feat: add FastAPI v1 interface`), and `76e403c` (`refactor: extract shared RAG service initialization`).
-- **Current Architecture**:
-  - The FastAPI RAG service (`https://disuruhsuruh-rag-api.onrender.com`) is deployed independently from the Node.js/Express website backend; `API_BEARER_TOKEN` stays server-side; API startup validates the existing Qdrant collection (`check_collection=True`) without auto-indexing, separate from offline CLI indexing (`--index`).
-  - Vector store and providers remain configurable (`chroma` or `qdrant`; Gemini, OpenAI, or BGE-M3 embeddings; Groq, Gemini, or OpenAI LLMs); the vector store only stores/retrieves vectors and never calls the embedding or LLM providers:
+- **Current Major Version & Status**: **V1 (Completed)**; **V2 (Completed)**; **V3 (Completed — Backend API, 29-Doc Official KB, & Handover Completed; External Website UI Acceptance Managed Separately)**.
+- **Final Acceptance Record:** [FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md) (`da9d32d`, `2026-12-10`).
+- **Latest Application Code Checkpoint**: `ca36a3e39c93f18747afd7f6459944e93fff2dba` (`ca36a3e` — `fix(api): hide internal citations from public responses`).
+- **Deployed Production Architecture**:
+  - The FastAPI RAG service (`https://disuruhsuruh-rag-api.onrender.com`) runs independently on Render Free (`uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port $PORT --workers 1`, Python `3.13.5`) with Gemini `gemini-embedding-001` (`3072` dims), Qdrant Cloud alias `disuruhsuruh_active` (`29` official documents), and Groq `openai/gpt-oss-120b` (`llm_max_tokens=1536`, `llm_temperature=0.0`).
+  - API startup validates the active Qdrant alias (`check_collection=True`) without auto-indexing; offline indexing uses `python -m disuruhsuruh_rag.cli --force-reindex --kb-format document --kb-path ...`.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as Website Frontend & Node.js Backend
+    participant Client as Website Backend (Server-Side)
     participant API as FastAPI /chat
     participant Pipe as RAGPipeline & RetrievalEngine
     participant Emb as Embedding Provider (deployed: Gemini)
@@ -144,37 +148,37 @@ sequenceDiagram
     Pipe->>Pipe: Validate & strip query
     Pipe->>Emb: Generate query embedding
     Emb-->>Pipe: Query vector
-    Pipe->>VS: Validate collection & retrieve top-k vectors
+    Pipe->>VS: Resolve alias & retrieve top-k vectors
     VS-->>Pipe: Ranked matches
     Pipe->>Pipe: Filter matches (short-circuit if 0 docs), build context & grounded prompt
     Pipe->>LLM: Generate grounded answer with system instruction
     LLM-->>Pipe: Raw response with STATUS marker
     Pipe-->>API: Determine status & return RAGResponse
-    API-->>Client: Project ChatResponse (query, answer, status, sources)
+    API-->>Client: Project ChatResponse (strip internal citations & return PublicSource list)
 ```
 - **Current Implemented Capabilities**:
-  - End-to-end CLI-based RAG chatbot (`disuruhsuruh-rag` / `python -m disuruhsuruh_rag.cli`) with explicit `--index` / `--force-reindex`, one-shot, and interactive modes.
-  - Standalone FastAPI v1 REST API (`disuruhsuruh_rag.api.main:app`) deployed on Render Free (`https://disuruhsuruh-rag-api.onrender.com`) with `/health`, `/ready`, `/chat`, `/docs`, `/openapi.json`, isolated `API_BEARER_TOKEN` auth, sanitized error mapping, filtered public responses, `LOG_LEVEL`-configured logging, and single-process lifespan initialization without auto-indexing.
-  - Interchangeable vector store backends (`chroma` local persistent default; `qdrant` remote Qdrant Cloud) via `BaseVectorStore` and `create_vector_store()`.
-  - Shared, CLI-independent service initialization (`disuruhsuruh_rag.service`) and CWD-independent `Settings`.
+  - Standalone FastAPI v1 REST API (`disuruhsuruh_rag.api.main:app`) deployed on Render Free (`https://disuruhsuruh-rag-api.onrender.com`) with `/health`, `/ready`, `/chat`, `/docs`, `/openapi.json`, isolated `API_BEARER_TOKEN` auth, sanitized error mapping, public citation stripping, `PublicSource` projection, `LOG_LEVEL`-configured logging, and single-process lifespan initialization without auto-indexing.
+  - CLI (`disuruhsuruh-rag` / `python -m disuruhsuruh_rag.cli`) supporting single-source FAQ and multi-source `KnowledgeDocument` indexing (`--force-reindex`), one-shot, and interactive modes.
+  - Interchangeable vector store backends (`chroma` local default; `qdrant` remote Cloud with atomic logical-alias promotion) via `BaseVectorStore` and `create_vector_store()`.
+  - Shared service initialization (`disuruhsuruh_rag.service`) and CWD-independent `Settings`.
   - Multi-provider embedding and LLM support (including thread-safe BGE-M3 lazy initialization) with grounded `STATUS` protocol and insufficient-context fallback.
   - Offline retrieval and controlled LLM evaluation framework.
-- **Latest Verified Automated Test Results & Scope (`2026-12-09`)**:
-  - Full pytest suite (`.venv\Scripts\python.exe -m pytest -q`): **264 passed, 2 skipped, 0 failed** in `18.56s` (2 skipped are optional live Gemini embedding/LLM tests).
-  - Bytecode/syntax check (`.venv\Scripts\python.exe -m compileall -q src tests`): exited with code `0`.
-- **Latest Manual Public Deployment Verification (`2026-12-09`)**:
-  - Public endpoints verified on `https://disuruhsuruh-rag-api.onrender.com`: `GET /health` (`200`), `GET /ready` (`200`), `POST /chat` with valid token (`200` `answered`), `POST /chat` with OOD query (`200` `insufficient_context`), `POST /chat` missing/invalid token (`401`), `/docs`, and `/openapi.json`. Raw UTF-8 response bytes verified valid.
-- **Known Limitations & Technical Debt**:
-  - `data/knowledge_base/faq.json` and the live Qdrant collection contain **9 experimental/temporary FAQs** not yet approved by the business owner; unverified/disputed items include operating hours, *Antar Barang* pricing examples, *Titip Beli* additional fees, *Bersih-Bersih* pricing, and cancellation fee/policy.
-  - Render Free may spin down after inactivity (cold start potentially 50s+); Qdrant Cloud Free has inactivity/resource limits. The service is for academic prototype/demo scope and has not undergone load/stress testing or production-readiness certification.
-  - [README.md](../README.md) directory tree (Section 2) omits newer `service/`, `evaluation/`, and `api/` packages.
-  - Thread-safety of `chromadb.PersistentClient`, `QdrantClient`, and third-party SDK clients under high concurrent load has not been stress-tested.
+- **Latest Verified Automated Test Results & Scope**:
+  - Full pytest suite (`.\.venv\Scripts\pytest.exe`): **364 passed, 2 skipped, 0 failed** in `22.29s` (2 skipped are optional live Gemini embedding/LLM tests).
+  - API suite (`tests/test_api.py`): **37 passed** (using FastAPI `TestClient` with mocked pipeline/providers).
+  - Bytecode/syntax check (`python -m compileall -q src tests`): exited with code `0`.
+- **Latest Live Pipeline & Production Verification**:
+  - Phase 3C / 3D controlled 17-question evaluation against `disuruhsuruh_active`: **16 PASS, 1 PARTIAL** (Q13 omitted pre-order Cleaning video instruction), **0 FAIL**, 0 truncations, 0 citation errors.
+  - Phase 4E production smoke tests on `https://disuruhsuruh-rag-api.onrender.com` (commit `ca36a3e`): `/health` (`200`), `/ready` (`200`), `POST /chat` Business/Website/Out-of-domain queries (`200`, `leaked_citations=[]`, `sources` intact) — **DEPLOYMENT AND SMOKE TEST PASSED**.
+- **Known Limitations**:
+  - Render Free spins down after inactivity (cold starts of 50s+); Qdrant Cloud Free and Groq `on_demand` tier (`8000` TPM on `openai/gpt-oss-120b`) have rate/resource limits.
+  - `/chat` v1 is single-turn stateless (`{"query": "..."}`, `extra="forbid"`).
+  - Website frontend UI, Aidis widget, and external website acceptance testing reside in the external website repository and remain unverified inside this repository.
+  - Load/stress testing has not been performed; business accuracy depends on approved KB files (`business_kb.json`, `website_kb.json`) and admin confirmation (`082253332220`).
 - **Website Integration Status**:
-  - **API deployment:** COMPLETED (`https://disuruhsuruh-rag-api.onrender.com`)
-  - **API handover:** COMPLETED (Base URL, endpoint contract, request/response examples, Node.js example, Swagger/OpenAPI URLs, and private-channel Bearer token shared)
-  - **Website integration:** PENDING / IN PROGRESS
-  - **Website end-to-end acceptance testing:** NOT STARTED
-- **Immediate Next Development Milestone**: Complete Website Backend (Node.js/Express) integration and run end-to-end website acceptance testing, followed by business-owner FAQ approval/re-indexing and empirical `retrieval_similarity_threshold` calibration.
+  - **Backend RAG API & Official KB Deployment:** COMPLETED (`https://disuruhsuruh-rag-api.onrender.com`)
+  - **Team Handover Documentation:** COMPLETED ([FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md))
+  - **External Website Frontend/Widget Acceptance:** Managed externally in website repository (unverified in this repository)
 
 ### Documentation Status
-- [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md), [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md), and [DEPLOYMENT_CHECKPOINT.md](./DEPLOYMENT_CHECKPOINT.md) reflect the Milestone 4 deployment checkpoint as of `2026-12-09`.
+- [FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md), [README.md](../README.md), [PROJECT_PROGRESS.md](./PROJECT_PROGRESS.md), and [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) reflect the final public release state; [DEPLOYMENT_CHECKPOINT.md](./DEPLOYMENT_CHECKPOINT.md) is preserved as the `2026-12-09` historical deployment baseline.

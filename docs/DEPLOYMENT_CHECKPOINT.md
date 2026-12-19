@@ -1,4 +1,6 @@
-# Deployment Checkpoint — DISURUHSURUH RAG Chatbot
+# Deployment Checkpoint — DISURUHSURUH RAG Chatbot (Historical Baseline: 2026-12-09)
+
+> **Historical Record Note:** This document preserves the initial **Milestone 4 public deployment checkpoint (`2026-12-09`, commit `b16fa04`)** when Qdrant held 9 experimental FAQ entries. For the final accepted project state (`29` official Knowledge Base documents behind alias `disuruhsuruh_active`, answer-completeness fixes `1329a5c`, public citation sanitization `ca36a3e`, and handover sign-off), see [FINAL_ACCEPTANCE_AND_HANDOVER.md](./FINAL_ACCEPTANCE_AND_HANDOVER.md).
 
 ## 1. Checkpoint Metadata
 - **Project:** DISURUHSURUH RAG Chatbot

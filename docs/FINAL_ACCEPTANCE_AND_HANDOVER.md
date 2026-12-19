@@ -138,7 +138,7 @@ Executed against `https://disuruhsuruh-rag-api.onrender.com`:
   - `POST /chat` authenticated Business, Website, and Out-of-Domain queries → all `200` (`answered` / `insufficient_context`).
   - **Result:** `SMOKE TEST PASSED`.
 - **Phase 4E (final deployed commit `ca36a3e`, with public citation sanitization):**
-  - Verified on Render dashboard: `dep-dcd90j5g1s2s73fnteb0` auto-deployed from GitHub push and `Live` (`1m 50s`).
+  - Verified on Render dashboard: auto-deployed from GitHub push and `Live` (`1m 50s`).
   - `GET /health` → `200` (`1.82s`); `GET /ready` → `200` (`1.23s`).
   - `POST /chat` Test A (Business services) → `200`, `status="answered"`, `leaked_citations=[]`, `sources` metadata intact.
   - `POST /chat` Test B (Website ordering) → `200`, `status="answered"`, `leaked_citations=[]`, `sources` metadata intact.
@@ -297,7 +297,7 @@ git diff --check
 - **Public Citation Sanitization (`ca36a3e`):** Customer-facing `[BIZ-*]`/`[WEB-*]`/`[FAQ*]` markers stripped at `ChatResponse.from_rag_response()` while keeping internal traceability and `PublicSource` intact.
 
 ### Final Acceptance Status
-- **Final Deployed Commit:** `ca36a3e39c93f18747afd7f6459944e93fff2dba`
+- **Final Application Code Commit:** `ca36a3e39c93f18747afd7f6459944e93fff2dba` (subsequent documentation-only commit `da9d32d845f449daa9342db7ff1cfac38a77b26c` also auto-deployed cleanly to `Live` on Render)
 - **Production Deployment Status:** `Live` on Render Free (`https://disuruhsuruh-rag-api.onrender.com`)
 - **Automated Suite:** `364 passed, 2 skipped` (`tests/test_api.py`: `37 passed`)
 - **Phase 4E Verdict:** `DEPLOYMENT AND SMOKE TEST PASSED`
