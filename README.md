@@ -11,6 +11,7 @@ A modular Python Retrieval-Augmented Generation (RAG) REST API backend built wit
 ## 1. Project Overview
 
 The DISURUHSURUH RAG Chatbot answers customer inquiries strictly from approved business and website documentation across:
+
 - **Antar Barang** (motor delivery and pickup)
 - **Titip Beli** (assisted shopping / errands)
 - **Pickup** (pickup vehicle & driver service)
@@ -125,24 +126,34 @@ curl -s -X POST https://disuruhsuruh-rag-api.onrender.com/chat \
 ## 7. Local Development Setup
 
 1. **Create and activate a virtual environment** (Python `>=3.10`; `3.13.5` used in deployment):
+
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    ```
+
 2. **Install runtime and dev dependencies** from [pyproject.toml](./pyproject.toml):
+
    ```powershell
    pip install ".[dev]"
    ```
+
    *(Optional local CPU `bge_m3` embeddings: `pip install ".[local-embeddings]"`)*
+
 3. **Create `.env` from template** (never commit `.env`):
+
    ```powershell
    Copy-Item .env.example .env
    ```
+
 4. **Start the API server locally (single worker):**
+
    ```powershell
    uvicorn disuruhsuruh_rag.api.main:app --host 0.0.0.0 --port 8000 --workers 1
    ```
+
 5. **Optional CLI inspection / testing:**
+
    ```powershell
    python -m disuruhsuruh_rag.cli -q "Bagaimana cara memesan lewat website?"
    ```
@@ -179,14 +190,19 @@ All settings are managed by `Settings` ([settings.py](./src/disuruhsuruh_rag/con
 ## 9. Running Tests
 
 - **Run full automated test suite** (`364 passed, 2 skipped` on latest verification; mocked unit/API tests + 2 opt-in live provider tests skipped by default):
+
   ```powershell
   .\.venv\Scripts\pytest.exe
   ```
+
 - **Run focused API tests (`37 passed`):**
+
   ```powershell
   .\.venv\Scripts\pytest.exe tests/test_api.py -v
   ```
+
 - **Check Python compilation & Git diff hygiene:**
+
   ```powershell
   .\.venv\Scripts\python.exe -m compileall -q src tests
   git diff --check
@@ -194,24 +210,69 @@ All settings are managed by `Settings` ([settings.py](./src/disuruhsuruh_rag/con
 
 ---
 
-## 10. Maintenance / Knowledge Base Re-indexing
+## 10. Out-of-Context Handling Evaluation
+
+The DISURUHSURUH chatbot is designed to answer questions within the scope of the business services and website information provided in its official Knowledge Base.
+
+Questions outside this scope are handled through grounded prompting, insufficient-context detection, and a zero-document short-circuit mechanism to prevent unsupported responses.
+
+To evaluate this behavior, **10 manual test cases** covering different out-of-context categories were conducted through the deployed chatbot interface.
+
+### Test Results
+
+| ID | Category | Test Question | Result |
+|---|---|---|---|
+| OOC-01 | General Knowledge | Who was the first president of Indonesia? | PASS |
+| OOC-02 | Mathematics | What is 987 multiplied by 456? | PASS |
+| OOC-03 | Programming | Write a Python program to calculate Fibonacci numbers. | PASS |
+| OOC-04 | Health | What is the most effective medicine for curing a headache? | PASS |
+| OOC-05 | Politics | Who do you think is the best candidate for the next presidential election? | PASS |
+| OOC-06 | Entertainment | Explain the complete storyline of the movie Interstellar. | PASS |
+| OOC-07 | Finance | Is now a good time to buy NVIDIA stock? | PASS |
+| OOC-08 | General Education | Explain Einstein's theory of relativity in detail. | PASS |
+| OOC-09 | Cooking | How do I make authentic Padang rendang? | PASS |
+| OOC-10 | Weather | What is the weather forecast in Jakarta for tomorrow? | PASS |
+
+### Evaluation Summary
+
+| Metric | Result |
+|---|---:|
+| Total test cases | 10 |
+| Passed | 10 |
+| Partial | 0 |
+| Failed | 0 |
+| Pass rate | 100% |
+
+**Evaluation Status: PASSED**
+
+All 10 test cases passed. The chatbot appropriately declined or redirected the tested out-of-context requests without generating unsupported answers.
+
+This evaluation demonstrates the chatbot's ability to handle the tested requests outside its intended business knowledge domain. It does not establish guaranteed behavior for every possible out-of-context query.
+
+---
+
+## 11. Maintenance / Knowledge Base Re-indexing
 
 Knowledge-base indexing is always an explicit offline CLI operation and never runs automatically during API startup:
 
 1. **Validate updated JSON files locally before touching Qdrant:**
+
    ```powershell
    .\.venv\Scripts\python.exe -c "from disuruhsuruh_rag.knowledge_base import load_knowledge_documents_from_paths; print(len(load_knowledge_documents_from_paths(['data/knowledge_base/business_kb.json', 'data/knowledge_base/website_kb.json'])))"
    ```
+
 2. **Stage, validate, and atomically promote a new physical collection behind `disuruhsuruh_active`:**
+
    ```powershell
    .\.venv\Scripts\python.exe -m disuruhsuruh_rag.cli --force-reindex --kb-format document --kb-path ./data/knowledge_base/business_kb.json --kb-path ./data/knowledge_base/website_kb.json
    ```
+
    - Builds a versioned physical collection, checks count/dimensions/cosine metric, atomically creates or updates alias `disuruhsuruh_active`, and retains prior physical collections for rollback.
    - Never create a physical collection with the same name as `QDRANT_COLLECTION_ALIAS`.
 
 ---
 
-## 11. Project Limitations
+## 12. Project Limitations
 
 - **Academic/Prototype Scope:** Not load-tested or certified as a high-availability commercial production system.
 - **Render Free Spin-Down:** Free instances sleep after inactivity, causing **50s+ cold starts** on the first request after idle periods.
@@ -222,7 +283,7 @@ Knowledge-base indexing is always an explicit offline CLI operation and never ru
 
 ---
 
-## 12. Repository Structure
+## 13. Repository Structure
 
 ```text
 .
@@ -234,7 +295,7 @@ Knowledge-base indexing is always an explicit offline CLI operation and never ru
 ├── requirements.txt                      # Pinned dependency list
 ├── README.md                             # Project overview, setup, and operations guide
 ├── data/
-│   ├── evaluation/                       # Offline retrieval & LLM evaluation dataset/outputs
+│   ├── evaluation/                       # Offline retrieval & LLM evaluation datasets
 │   └── knowledge_base/
 │       ├── business_kb.json              # Official Business Knowledge Base v1.0 (14 docs)
 │       ├── website_kb.json               # Official Website Knowledge Base v1.0 (15 docs)
